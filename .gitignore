@@ -1,0 +1,36 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/
+
+# Database
+*.sql
+*.dump
+*.backup
+
+# Node.js
+node_modules/
+.next/
+out/
+dist/
+
+# Operating system
+.DS_Store
+Thumbs.db

@@ -1,0 +1,31 @@
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: warcraft-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: warcraft_lore
+      POSTGRES_USER: warcraft_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    ports:
+      - "55432:5432"
+    volumes:
+      - warcraft_data:/var/lib/postgresql/data
+
+  postgres_test:
+    image: pgvector/pgvector:pg17
+    container_name: warcraft-postgres-test
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: warcraft_lore_test
+      POSTGRES_USER: warcraft_test
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:?Defina POSTGRES_TEST_PASSWORD no .env}
+    ports:
+      - "55433:5432"
+    volumes:
+      - warcraft_test_data:/var/lib/postgresql/data
+
+volumes:
+  warcraft_data:
+  warcraft_test_data:
