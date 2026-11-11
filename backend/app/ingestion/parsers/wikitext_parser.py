@@ -163,15 +163,15 @@ class WikitextParser:
             if str(tag.tag).casefold() != "ref":
                 continue
 
-            name = tag.get("name")
-            group = tag.get("group")
+            name = self._get_tag_attribute(tag, "name")
+            group = self._get_tag_attribute(tag, "group")
 
             references.append(
                 WikiReference(
                     name=self._attribute_value(name),
                     group=self._attribute_value(group),
                     content=(
-                        tag.contents.strip_code().strip()
+                        (tag.contents.strip_code().strip() or None)
                         if tag.contents is not None
                         else None
                     ),
@@ -225,3 +225,13 @@ class WikitextParser:
 
         value = attribute.value.strip_code().strip()
         return value or None
+    
+    @staticmethod
+    def _get_tag_attribute(tag, name: str):
+        for attribute in reversed(tag.attributes):
+            attribute_name = str(attribute.name).strip()
+
+            if attribute_name.casefold() == name.casefold():
+                return attribute
+
+        return None

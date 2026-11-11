@@ -1,5 +1,3 @@
-
-import os
 from pathlib import Path
 
 import pytest
@@ -11,13 +9,16 @@ from sqlalchemy.engine import make_url
 from app.core.config import settings
 from app.database.base import Base
 
+
 BASELINE_REVISION = "46b7c6f44d22"
 CURRENT_REVISION = "a97f795f7920"
+
 
 def get_alembic_config():
     backend_dir = Path(__file__).resolve().parents[2]
     config = Config(str(backend_dir / "alembic.ini"))
     return config
+
 
 def assert_database_is_test_database(database_url):
     database_name = make_url(database_url).database
@@ -42,10 +43,10 @@ def reset_schema(engine):
 def test_migration_downgrade_and_upgrade_roundtrip(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    database_url = os.getenv("TEST_DATABASE_URL")
+    database_url = settings.TEST_DATABASE_URL
 
     if not database_url:
-        pytest.skip("TEST_DATABASE_URL is not configured.")
+        pytest.fail("TEST_DATABASE_URL não foi definida.")
 
     assert_database_is_test_database(database_url)
 
