@@ -329,7 +329,7 @@ async def test_closes_internally_created_client(monkeypatch):
 
     monkeypatch.setattr(
         "app.ingestion.embeddings.embedding_generator.AsyncOpenAI",
-        lambda: internal_client,
+        lambda **kwargs: internal_client,
     )
 
     generator = EmbeddingGenerator(
