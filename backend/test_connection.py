@@ -1,7 +1,7 @@
-from app.database.connection import test_connection
+from app.database.connection import test_connection as check_database_connection
 
 try:
-    version = test_connection()
+    version = check_database_connection()
     print("Conexão estabelecida com sucesso!")
     print(version)
 
