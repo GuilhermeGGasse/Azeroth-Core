@@ -1,4 +1,6 @@
+
 import asyncio
+import logging
 import random
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -7,6 +9,9 @@ from typing import Any
 import httpx
 
 from app.core.config import settings
+
+
+logger = logging.getLogger(__name__)
 
 
 class WikiClientError(Exception):
@@ -78,10 +83,12 @@ class WikiClient:
 
         try:
             query = response["query"]
+
             if not isinstance(query, dict):
                 raise TypeError("The query field is not an object.")
 
             return query
+
         except (KeyError, TypeError) as exc:
             raise WikiResponseError(
                 "MediaWiki response is missing site information."
@@ -92,6 +99,7 @@ class WikiClient:
         category: str,
         limit: int = 100,
         continuation: dict[str, Any] | None = None,
+        member_types: tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """
         Retrieve members of a MediaWiki category.
@@ -105,6 +113,25 @@ class WikiClient:
             "formatversion": "2",
         }
 
+        if member_types is not None:
+            allowed_types = {"page", "subcat", "file"}
+
+            if (
+                not isinstance(member_types, tuple)
+                or not member_types
+                or any(
+                    member_type not in allowed_types
+                    for member_type in member_types
+                )
+                or len(set(member_types)) != len(member_types)
+            ):
+                raise ValueError(
+                    "member_types must contain unique valid values: "
+                    "page, subcat, file."
+                )
+
+            params["cmtype"] = "|".join(member_types)
+
         if continuation:
             params.update(continuation)
 
@@ -112,8 +139,10 @@ class WikiClient:
 
         try:
             items = response["query"]["categorymembers"]
+
             if not isinstance(items, list):
                 raise TypeError("Category members are not a list.")
+
         except (KeyError, TypeError) as exc:
             raise WikiResponseError(
                 "MediaWiki response is missing category members."
@@ -222,6 +251,7 @@ class WikiClient:
                 raise WikiResponseError(f"Wiki page not found: {title}")
 
             items = page.get("revisions", [])
+
             if not isinstance(items, list):
                 raise TypeError("Page revisions are not a list.")
 
@@ -261,14 +291,17 @@ class WikiClient:
                 raise TypeError("Page data is not an object.")
 
             revisions = page.get("revisions", [])
+
             if not revisions:
                 raise WikiResponseError(f"Wiki revision not found: {revid}")
 
             revision = revisions[0]
+
             if not isinstance(revision, dict):
                 raise TypeError("Revision data is not an object.")
 
             main_slot = revision["slots"]["main"]
+
             if not isinstance(main_slot, dict) or "content" not in main_slot:
                 raise TypeError("Revision content is missing.")
 
@@ -331,6 +364,7 @@ class WikiClient:
                 raise WikiResponseError(f"Wiki page not found: {title}")
 
             items = page.get("links", [])
+
             if not isinstance(items, list):
                 raise TypeError("Page links are not a list.")
 
@@ -379,6 +413,7 @@ class WikiClient:
                 raise WikiResponseError(f"Wiki page not found: {title}")
 
             items = page.get("categories", [])
+
             if not isinstance(items, list):
                 raise TypeError("Page categories are not a list.")
 
@@ -398,7 +433,9 @@ class WikiClient:
         """
         Send a request to the MediaWiki API with retry handling.
         """
-        for attempt in range(settings.WIKI_MAX_RETRIES + 1):
+        max_retries = settings.WIKI_MAX_RETRIES
+
+        for attempt in range(max_retries + 1):
             try:
                 response = await self._client.get(
                     settings.WIKI_API_URL,
@@ -406,7 +443,7 @@ class WikiClient:
                 )
 
                 if response.status_code in self.RETRYABLE_STATUS_CODES:
-                    if attempt >= settings.WIKI_MAX_RETRIES:
+                    if attempt >= max_retries:
                         response.raise_for_status()
 
                     delay = (
@@ -418,7 +455,18 @@ class WikiClient:
                     if delay is None:
                         delay = self._get_retry_delay(attempt)
                     else:
-                        delay = min(delay, settings.WIKI_RETRY_MAX_DELAY)
+                        delay = min(
+                            delay,
+                            settings.WIKI_RETRY_MAX_DELAY,
+                        )
+
+                    logger.warning(
+                        "MediaWiki HTTP %s. Retry %d/%d in %.1f seconds.",
+                        response.status_code,
+                        attempt + 1,
+                        max_retries,
+                        delay,
+                    )
 
                     await asyncio.sleep(delay)
                     continue
@@ -444,11 +492,22 @@ class WikiClient:
 
                 return data
 
-            except httpx.TransportError:
-                if attempt >= settings.WIKI_MAX_RETRIES:
+            except httpx.TransportError as exc:
+                if attempt >= max_retries:
                     raise
 
-                await asyncio.sleep(self._get_retry_delay(attempt))
+                delay = self._get_retry_delay(attempt)
+
+                logger.warning(
+                    "Wiki transport error: %s. "
+                    "Retry %d/%d in %.1f seconds.",
+                    exc,
+                    attempt + 1,
+                    max_retries,
+                    delay,
+                )
+
+                await asyncio.sleep(delay)
 
         raise WikiClientError("Request failed after retries.")
 

@@ -1,0 +1,1 @@
+"""Category-level ingestion orchestration."""
