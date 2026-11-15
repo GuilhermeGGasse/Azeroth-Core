@@ -44,7 +44,11 @@ class WikiIngestionService:
         self._document_parser = document_parser
         self._ingestion_pipeline = ingestion_pipeline
 
-    async def ingest(self, identifier: str) -> WikiIngestionResult:
+    async def ingest(
+        self,
+        identifier: str,
+        force_reprocess: bool = False,
+    ) -> WikiIngestionResult:
         """
         Ingest a Warcraft Wiki page identified by its title or URL.
 
@@ -168,7 +172,7 @@ class WikiIngestionService:
 
         pipeline_result = None
 
-        if revision_created:
+        if revision_created or force_reprocess:
             document = self._document_parser.parse(
                 content=stored_revision.content,
                 content_model=stored_revision.content_model,

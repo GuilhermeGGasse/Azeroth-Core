@@ -12,7 +12,6 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from app.core.config import settings
 from app.orchestrate.rag_service import RAGService
 
-
 async def main():
     if not settings.TEST_DATABASE_URL:
         raise RuntimeError("TEST_DATABASE_URL is not configured.")
@@ -37,11 +36,10 @@ async def main():
     )
 
     questions = [
-        "What was Theramore Isle, and where was it located?",
-        "What were the major historical events involving Theramore Isle?",
-        "What led to the destruction of Theramore Isle, and who was involved?",
-        "Why was Theramore Isle strategically important in Kalimdor?",
-        "What was the exact population of Theramore immediately before its destruction?",
+        "What were the major events in Varian Wrynn's life and reign as King of Stormwind?",
+        "What happened to Varian Wrynn after he disappeared during the Defias Brotherhood conflict?",
+        "What was Varian Wrynn's role in the conflict between the Alliance and the Horde?",
+        "1. How did Varian Wrynn die, and what were the circumstances surrounding his death?",
     ]
 
     try:

@@ -64,7 +64,7 @@ def run_migrations_online() -> None:
     """
     connectable = engine_from_config(
     {
-        "sqlalchemy.url": settings.DATABASE_URL
+        "sqlalchemy.url": settings.TEST_DATABASE_URL,
     },
     prefix="sqlalchemy.",
     poolclass=pool.NullPool,

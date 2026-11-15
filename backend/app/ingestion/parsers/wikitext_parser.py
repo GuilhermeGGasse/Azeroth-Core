@@ -5,6 +5,7 @@ import mwparserfromhell
 from mwparserfromhell.nodes import Heading
 from mwparserfromhell.wikicode import Wikicode
 
+from copy import deepcopy
 
 @dataclass(frozen=True)
 class WikiLink:
@@ -129,7 +130,7 @@ class WikitextParser:
                 continue
 
             display_text = (
-                link.text.strip_code().strip()
+                self._strip_code(list(link.text.nodes))
                 if link.text is not None
                 else None
             )
@@ -145,7 +146,7 @@ class WikitextParser:
 
         for link in code.filter_external_links():
             display_text = (
-                link.title.strip_code().strip()
+                self._strip_code(list(link.title.nodes))
                 if link.title is not None
                 else None
             )
@@ -171,7 +172,10 @@ class WikitextParser:
                     name=self._attribute_value(name),
                     group=self._attribute_value(group),
                     content=(
-                        (tag.contents.strip_code().strip() or None)
+                        (
+                            self._strip_code(list(tag.contents.nodes))
+                            or None
+                        )
                         if tag.contents is not None
                         else None
                     ),
@@ -186,7 +190,7 @@ class WikitextParser:
         )
 
         return WikitextDocument(
-            text=code.strip_code().strip(),
+            text=self._strip_code(list(code.nodes)),
             lead_text=lead_text,
             sections=sections,
             internal_links=tuple(internal_links),
@@ -212,11 +216,47 @@ class WikitextParser:
 
     @staticmethod
     def _strip_code(nodes: list) -> str:
+        """
+        Extract plain text while preserving paragraph boundaries
+        and excluding reference tag contents.
+        """
         if not nodes:
             return ""
 
-        code = Wikicode(nodes=nodes)
-        return code.strip_code().strip()
+        code = Wikicode(nodes=deepcopy(nodes))
+
+        for tag in code.filter_tags(recursive=True):
+            if str(tag.tag).strip().casefold() == "ref":
+                tag.contents = Wikicode(nodes=[])
+
+        text = code.strip_code(collapse=False)
+
+        return WikitextParser._normalize_block_text(text)
+
+    @staticmethod
+    def _normalize_block_text(text: str) -> str:
+        """
+        Normalize whitespace without collapsing paragraph boundaries.
+        """
+
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+        lines = [
+            line.rstrip()
+            for line in text.split("\n")
+        ]
+
+        normalized = []
+
+        for line in lines:
+            if not line.strip():
+                if normalized and normalized[-1] != "":
+                    normalized.append("")
+                continue
+
+            normalized.append(line)
+
+        return "\n".join(normalized).strip()
 
     @staticmethod
     def _attribute_value(attribute) -> str | None:
@@ -225,7 +265,7 @@ class WikitextParser:
 
         value = attribute.value.strip_code().strip()
         return value or None
-    
+
     @staticmethod
     def _get_tag_attribute(tag, name: str):
         for attribute in reversed(tag.attributes):

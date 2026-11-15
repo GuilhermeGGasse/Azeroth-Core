@@ -42,6 +42,12 @@ def parse_args() -> argparse.Namespace:
         help="Database target. Defaults to test.",
     )
 
+    parser.add_argument(
+        "--force-reprocess",
+        action="store_true",
+        help="Force reprocessing of an existing Wiki revision.",
+    )
+
     return parser.parse_args()
 
 
@@ -81,6 +87,7 @@ def get_database_url(database: str) -> str:
 async def execute_ingestion(
     identifier: str,
     session: Session,
+    force_reprocess: bool = False,
 ) -> None:
     openai_client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
 
@@ -121,7 +128,10 @@ async def execute_ingestion(
 
             # The executor owns the transaction.
             with session.begin():
-                result = await ingestion_service.ingest(identifier)
+                result = await ingestion_service.ingest(
+                    identifier,
+                    force_reprocess=force_reprocess,
+                )
 
         print("\nIngestion completed successfully.")
         print(f"Source ID: {result.source.id}")
@@ -132,6 +142,9 @@ async def execute_ingestion(
         if result.pipeline_result is None:
             print("Content already ingested. Pipeline execution skipped.")
         else:
+            if force_reprocess and not result.revision_created:
+                print("Existing revision was force-reprocessed.")
+
             print(
                 "Persisted chunks: "
                 f"{result.pipeline_result.persisted_count}"
@@ -162,6 +175,7 @@ def main() -> int:
                 execute_ingestion(
                     identifier=args.identifier,
                     session=session,
+                    force_reprocess=args.force_reprocess,
                 )
             )
 

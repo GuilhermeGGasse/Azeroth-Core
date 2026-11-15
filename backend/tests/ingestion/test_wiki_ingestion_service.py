@@ -363,7 +363,50 @@ async def test_ingest_skips_pipeline_for_existing_revision(dependencies):
 
     dependencies.ingestion_pipeline.process.assert_not_awaited()
     assert result.pipeline_result is None
+    
+@pytest.mark.asyncio
+async def test_ingest_reprocesses_existing_revision_when_forced(
+    dependencies,
+):
+    first_result = await dependencies.service.ingest(PAGE_TITLE)
 
+    dependencies.document_parser.parse.reset_mock()
+    dependencies.ingestion_pipeline.process.reset_mock()
+
+    result = await dependencies.service.ingest(
+        PAGE_TITLE,
+        force_reprocess=True,
+    )
+
+    assert result.revision.id == first_result.revision.id
+    assert result.revision_created is False
+
+    dependencies.document_parser.parse.assert_called_once_with(
+        content=CONTENT,
+        content_model="wikitext",
+        content_format="text/x-wiki",
+    )
+
+    dependencies.ingestion_pipeline.process.assert_awaited_once_with(
+        revision_id=first_result.revision.id,
+        document=dependencies.parsed_document,
+    )
+
+    assert result.pipeline_result is dependencies.pipeline_result
+    
+@pytest.mark.asyncio
+async def test_ingest_force_reprocess_does_not_duplicate_revision(
+    dependencies,
+):
+    first_result = await dependencies.service.ingest(PAGE_TITLE)
+
+    second_result = await dependencies.service.ingest(
+        PAGE_TITLE,
+        force_reprocess=True,
+    )
+
+    assert second_result.revision.id == first_result.revision.id
+    assert second_result.revision_created is False
 
 @pytest.mark.asyncio
 async def test_ingest_returns_existing_revision_without_modifying_content(

@@ -1,3 +1,4 @@
+
 from dataclasses import dataclass
 
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
@@ -106,7 +107,44 @@ class HtmlParser:
         "template",
     }
 
+    BLOCK_TEXT_TAGS = {
+        "address",
+        "article",
+        "blockquote",
+        "dd",
+        "div",
+        "dl",
+        "dt",
+        "fieldset",
+        "figcaption",
+        "figure",
+        "footer",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "header",
+        "hr",
+        "li",
+        "main",
+        "ol",
+        "p",
+        "pre",
+        "section",
+        "table",
+        "tbody",
+        "td",
+        "tfoot",
+        "th",
+        "thead",
+        "tr",
+        "ul",
+    }
+
     HEADING_TAGS = ("h1", "h2", "h3", "h4", "h5", "h6")
+
     SECTION_CONTENT_TAGS = (
         "p",
         "blockquote",
@@ -118,6 +156,7 @@ class HtmlParser:
         "dd",
         "div",
     )
+
     SECTION_BLOCK_TAGS = (
         "p",
         "blockquote",
@@ -172,11 +211,68 @@ class HtmlParser:
         for tag in soup.find_all(self.IGNORED_TAGS):
             tag.decompose()
 
+    # ------------------------------------------------------------------
+    # Text extraction
+    # ------------------------------------------------------------------
+
     def _extract_text(self, soup: BeautifulSoup) -> str:
-        """Extract normalized textual content from the HTML document."""
-        return self._normalize_text(
-            soup.get_text(separator=" ", strip=True)
-        )
+        """Extract text while preserving HTML block boundaries."""
+        parts: list[str] = []
+        self._append_node_text(soup, parts)
+
+        return self._normalize_block_text("".join(parts))
+
+    def _append_node_text(self, node, parts: list[str]) -> None:
+        """Recursively extract text and preserve block boundaries."""
+        if isinstance(node, Comment):
+            return
+
+        if isinstance(node, NavigableString):
+            parts.append(str(node))
+            return
+
+        if not isinstance(node, Tag):
+            return
+
+        if node.name == "br":
+            parts.append("\n")
+            return
+
+        is_block = node.name in self.BLOCK_TEXT_TAGS
+
+        if is_block:
+            parts.append("\n\n")
+
+        for child in node.children:
+            self._append_node_text(child, parts)
+
+        if is_block:
+            parts.append("\n\n")
+
+    def _normalize_block_text(self, text: str) -> str:
+        """Normalize whitespace while preserving paragraph boundaries."""
+        lines = [
+            " ".join(line.split())
+            for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        ]
+
+        normalized: list[str] = []
+
+        for line in lines:
+            if line:
+                normalized.append(line)
+            elif normalized and normalized[-1] != "":
+                normalized.append("")
+
+        return "\n".join(normalized).strip()
+
+    def _normalize_text(self, text: str) -> str:
+        """Normalize inline whitespace."""
+        return " ".join(text.split())
+
+    # ------------------------------------------------------------------
+    # Section extraction
+    # ------------------------------------------------------------------
 
     def _extract_sections(
         self,
@@ -195,7 +291,7 @@ class HtmlParser:
             if element.name in self.HEADING_TAGS:
                 level = int(element.name[1])
                 title = self._normalize_text(
-                    element.get_text(separator=" ", strip=True)
+                    element.get_text(separator="", strip=False)
                 )
 
                 # Ignore empty headings without interrupting the current section.
@@ -234,7 +330,7 @@ class HtmlParser:
                 text = self._extract_list_item_text(element)
             else:
                 text = self._normalize_text(
-                    element.get_text(separator=" ", strip=True)
+                    element.get_text(separator="", strip=False)
                 )
 
             if text:
@@ -287,16 +383,16 @@ class HtmlParser:
         return HtmlSection(
             title=builder.title,
             level=builder.level,
-            text=" ".join(builder.text_parts),
+            text="\n\n".join(builder.text_parts),
             children=tuple(
                 self._build_section(child)
                 for child in builder.children
             ),
         )
 
-    def _normalize_text(self, text: str) -> str:
-        """Normalize whitespace in extracted text."""
-        return " ".join(text.split())
+    # ------------------------------------------------------------------
+    # Link extraction
+    # ------------------------------------------------------------------
 
     def _extract_links(
         self,
@@ -323,6 +419,10 @@ class HtmlParser:
             )
 
         return tuple(links)
+
+    # ------------------------------------------------------------------
+    # Image extraction
+    # ------------------------------------------------------------------
 
     def _extract_images(
         self,
@@ -357,6 +457,10 @@ class HtmlParser:
             )
 
         return tuple(images)
+
+    # ------------------------------------------------------------------
+    # List extraction
+    # ------------------------------------------------------------------
 
     def _extract_lists(
         self,
@@ -423,6 +527,10 @@ class HtmlParser:
                 parts.append(str(descendant))
 
         return self._normalize_text(" ".join(parts))
+
+    # ------------------------------------------------------------------
+    # Table extraction
+    # ------------------------------------------------------------------
 
     def _extract_tables(
         self,

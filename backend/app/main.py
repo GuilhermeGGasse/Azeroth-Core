@@ -1,0 +1,21 @@
+
+from fastapi import FastAPI
+
+from app.auth.routes import router as auth_router
+
+
+app = FastAPI(
+    title="AzerothCore API",
+    description="Backend API for the AzerothCore project.",
+    version="0.1.0",
+)
+
+
+# Routers
+app.include_router(auth_router)
+
+
+# Health check
+@app.get("/health", tags=["Health"])
+def health_check():
+    return {"status": "ok"}

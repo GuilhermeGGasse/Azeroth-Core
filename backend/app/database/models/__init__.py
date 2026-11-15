@@ -5,6 +5,10 @@ from app.database.models.entity import Entity
 from app.database.models.entity_relation import EntityRelation
 from app.database.models.chunk_entity import ChunkEntity
 
+from app.users.user import User
+from app.domains.projects.project import Project
+
+
 __all__ = [
     "Source",
     "SourceRevision",
@@ -12,4 +16,6 @@ __all__ = [
     "Entity",
     "EntityRelation",
     "ChunkEntity",
+    "User",
+    "Project",
 ]

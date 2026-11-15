@@ -10,6 +10,8 @@ from app.database.models.source import Source
 from app.database.models.source_revision import SourceRevision
 
 
+from app.users.user import User
+
 @pytest.fixture(scope="session")
 def test_engine():
     database_url = settings.TEST_DATABASE_URL
@@ -33,6 +35,7 @@ def test_engine():
         Source.__table__,
         SourceRevision.__table__,
         DocumentChunk.__table__,
+        User.__table__,
     ]
 
     with engine.begin() as connection:

@@ -518,3 +518,55 @@ def test_parse_nested_table(parser):
 
     assert "Outer content" in cell.text
     assert "Nested value" in cell.text
+
+def test_parse_preserves_paragraph_boundaries(parser):
+    html = """
+    <p>First paragraph.</p>
+    <p>Second paragraph.</p>
+    <p>Third paragraph.</p>
+    """
+
+    document = parser.parse(html)
+
+    assert document.text == (
+        "First paragraph.\n\n"
+        "Second paragraph.\n\n"
+        "Third paragraph."
+    )
+
+
+def test_parse_preserves_inline_text_without_artificial_spaces(parser):
+    html = """
+    <p><strong>Arthas</strong> Menethil</p>
+    <p><em>Jaina</em> Proudmoore</p>
+    """
+
+    document = parser.parse(html)
+
+    assert document.text == (
+        "Arthas Menethil\n\n"
+        "Jaina Proudmoore"
+    )
+
+
+def test_parse_preserves_line_breaks(parser):
+    html = "<p>First line.<br>Second line.</p>"
+
+    document = parser.parse(html)
+
+    assert document.text == "First line.\nSecond line."
+
+
+def test_parse_preserves_paragraph_boundaries_inside_sections(parser):
+    html = """
+    <h2>History</h2>
+    <p>First historical event.</p>
+    <p>Second historical event.</p>
+    """
+
+    document = parser.parse(html)
+
+    assert document.sections[0].text == (
+        "First historical event.\n\n"
+        "Second historical event."
+    )

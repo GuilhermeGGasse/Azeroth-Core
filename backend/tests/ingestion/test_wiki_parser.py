@@ -1,6 +1,8 @@
 
 import pytest
 
+import mwparserfromhell
+
 from app.ingestion.parsers.wikitext_parser import (
     ExternalLink,
     WikiLink,
@@ -639,3 +641,111 @@ The city was destroyed.
         template.name == "Infobox settlement"
         for template in result.templates
     )
+
+def test_parse_preserves_paragraph_boundaries(parser):
+    wikitext = (
+        "First paragraph.\n\n"
+        "Second paragraph.\n\n"
+        "Third paragraph."
+    )
+
+    result = parser.parse(wikitext)
+
+    expected = (
+        "First paragraph.\n\n"
+        "Second paragraph.\n\n"
+        "Third paragraph."
+    )
+
+    assert result.text == expected
+    assert result.lead_text == expected
+
+
+def test_parse_preserves_paragraph_boundaries_inside_sections(parser):
+    wikitext = (
+        "== History ==\n"
+        "First historical event.\n\n"
+        "Second historical event."
+    )
+
+    result = parser.parse(wikitext)
+
+    assert result.sections[0].text == (
+        "First historical event.\n\n"
+        "Second historical event."
+    )
+
+
+def test_parse_normalizes_excessive_blank_lines(parser):
+    wikitext = (
+        "First paragraph.\n\n\n\n"
+        "Second paragraph."
+    )
+
+    result = parser.parse(wikitext)
+
+    assert result.text == (
+        "First paragraph.\n\n"
+        "Second paragraph."
+    )
+
+def test_debug_wikitext_spacing():
+    content = (
+        "'''Theramore Isle''', also known as '''Theramore Keep''', "
+        "'''Theramore City''' or simply '''Theramore''' was a "
+        "[[Human]] city and port town located in a rocky island."
+    )
+
+    parser = WikitextParser()
+    document = parser.parse(content)
+
+    print("\n--- ORIGINAL ---")
+    print(content)
+
+    print("\n--- STRIP CODE ---")
+    print(mwparserfromhell.parse(content).strip_code(collapse=False))
+
+    print("\n--- PARSER OUTPUT ---")
+    print(document.text)
+
+    assert "Theramore City or simply" in document.text
+    assert "located in a rocky island" in document.text
+
+
+def test_parse_excludes_reference_content_from_main_text():
+    content = (
+        "Theramore City"
+        "<ref>[[A Blaze of Glory (WC3 Orc)]]</ref>"
+        " or simply Theramore."
+    )
+
+    document = WikitextParser().parse(content)
+
+    assert document.text == "Theramore City or simply Theramore."
+    assert "A Blaze of Glory" not in document.text
+
+
+def test_parse_preserves_spacing_around_references():
+    content = (
+        "port town"
+        "<ref>''[[Ultimate Visual Guide]]'', pg. 60</ref>"
+        " located in a rocky island."
+    )
+
+    document = WikitextParser().parse(content)
+
+    assert document.text == "port town located in a rocky island."
+    assert "townlocated" not in document.text
+
+
+def test_parse_preserves_reference_content_in_metadata():
+    content = (
+        "Theramore City"
+        "<ref>[[A Blaze of Glory (WC3 Orc)]]</ref>"
+        " or simply Theramore."
+    )
+
+    document = WikitextParser().parse(content)
+
+    assert len(document.references) == 1
+    assert document.references[0].content == "A Blaze of Glory (WC3 Orc)"
