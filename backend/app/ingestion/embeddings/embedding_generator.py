@@ -16,10 +16,18 @@ class EmbeddingGenerator:
         dimensions: int = 1536,
         batch_size: int = 100,
     ) -> None:
-        if isinstance(dimensions, bool) or not isinstance(dimensions, int) or dimensions <= 0:
+        if (
+            isinstance(dimensions, bool)
+            or not isinstance(dimensions, int)
+            or dimensions <= 0
+        ):
             raise ValueError("dimensions must be a positive integer")
 
-        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size <= 0:
+        if (
+            isinstance(batch_size, bool)
+            or not isinstance(batch_size, int)
+            or batch_size <= 0
+        ):
             raise ValueError("batch_size must be a positive integer")
 
         resolved_model = model if model is not None else settings.EMBEDDING_MODEL
@@ -66,6 +74,56 @@ class EmbeddingGenerator:
             results.extend(batch_results)
 
         return tuple(results)
+
+    async def generate_query(
+        self,
+        query: str,
+    ) -> tuple[float, ...]:
+        if not isinstance(query, str) or not query.strip():
+            raise ValueError("query must be a non-empty string")
+
+        response = await self.client.embeddings.create(
+            model=self.model,
+            input=query,
+            dimensions=self.dimensions,
+        )
+
+        if not isinstance(response.data, list) or len(response.data) != 1:
+            raise ValueError(
+                "API must return exactly one query embedding"
+            )
+
+        item = response.data[0]
+
+        if item.index != 0:
+            raise ValueError("API returned an invalid query embedding index")
+
+        return self._validate_embedding_vector(item.embedding)
+
+    def _validate_embedding_vector(
+        self,
+        embedding: list[float] | tuple[float, ...],
+    ) -> tuple[float, ...]:
+        if not isinstance(embedding, (list, tuple)):
+            raise ValueError("API returned an invalid embedding")
+
+        if len(embedding) != self.dimensions:
+            raise ValueError(
+                f"Expected {self.dimensions} dimensions, "
+                f"received {len(embedding)}"
+            )
+
+        if not all(
+            isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and isfinite(value)
+            for value in embedding
+        ):
+            raise ValueError(
+                "Embedding must contain only finite numbers"
+            )
+
+        return tuple(float(value) for value in embedding)
 
     def _validate_chunks(
         self,
@@ -127,32 +185,11 @@ class EmbeddingGenerator:
             if response_index in indexed_results:
                 raise ValueError("API returned duplicate embedding indexes")
 
-            raw_embedding = item.embedding
-
-            if not isinstance(raw_embedding, (list, tuple)):
-                raise ValueError("API returned an invalid embedding")
-
-            if len(raw_embedding) != self.dimensions:
-                raise ValueError(
-                    f"Expected {self.dimensions} dimensions, "
-                    f"received {len(raw_embedding)}"
-                )
-
-            if not all(
-                isinstance(value, (int, float))
-                and not isinstance(value, bool)
-                and isfinite(value)
-                for value in raw_embedding
-            ):
-                raise ValueError(
-                    "Embedding must contain only finite numbers"
-                )
-
             chunk = batch[response_index]
 
             indexed_results[response_index] = EmbeddingResult(
                 chunk_index=chunk.chunk_index,
-                embedding=tuple(float(value) for value in raw_embedding),
+                embedding=self._validate_embedding_vector(item.embedding),
                 model=self.model,
             )
 

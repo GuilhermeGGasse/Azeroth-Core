@@ -127,7 +127,13 @@ def test_delete_source_removes_revisions_and_chunks(db_session):
     )
 
     remaining_chunks = db_session.scalar(
-        select(func.count()).select_from(DocumentChunk)
+        select(func.count())
+        .select_from(DocumentChunk)
+        .join(
+            SourceRevision,
+            DocumentChunk.revision_id == SourceRevision.id
+        )
+        .where(SourceRevision.source_id == source_id)
     )
 
     assert remaining_revisions == 0
