@@ -19,6 +19,7 @@ from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.domains.projects.project import Project
+    from app.domains.ideas.idea import Idea
 
 
 class Research(Base):
@@ -76,4 +77,8 @@ class Research(Base):
 
     project: Mapped["Project"] = relationship(
         back_populates="researches",
+    )
+    ideas: Mapped[list["Idea"]] = relationship(
+        back_populates="research",
+        passive_deletes=True,
     )

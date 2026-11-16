@@ -8,6 +8,7 @@ from app.database.models.chunk_entity import ChunkEntity
 from app.users.user import User
 from app.domains.projects.project import Project
 from app.domains.researches.research import Research
+from app.domains.ideas.idea import Idea
 
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "User",
     "Project",
     "Research",
+    "Idea",
 ]

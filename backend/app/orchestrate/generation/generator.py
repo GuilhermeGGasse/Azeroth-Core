@@ -1,9 +1,14 @@
 
 from collections.abc import Mapping, Sequence
+from typing import TypeVar
 
 from openai import AsyncOpenAI
+from pydantic import BaseModel
 
 from app.core.config import settings
+
+
+T = TypeVar("T", bound=BaseModel)
 
 
 class Generator:
@@ -55,17 +60,6 @@ class Generator:
     ) -> str:
         """
         Sends messages to OpenAI and returns the generated response.
-
-        Args:
-            messages: Conversation messages containing role and content.
-
-        Returns:
-            Generated response text.
-
-        Raises:
-            ValueError: If the messages are invalid.
-            RuntimeError: If the API returns no usable content.
-            OpenAIError: If the API request fails.
         """
 
         self._validate_messages(messages)
@@ -94,6 +88,57 @@ class Generator:
             )
 
         return content.strip()
+
+    async def generate_structured(
+        self,
+        messages: Sequence[Mapping[str, str]],
+        response_format: type[T],
+    ) -> T:
+        """
+        Generates a structured response validated against a Pydantic model.
+        """
+
+        self._validate_messages(messages)
+
+        if not isinstance(response_format, type) or not issubclass(
+            response_format, BaseModel
+        ):
+            raise ValueError(
+                "Response format must be a Pydantic BaseModel class."
+            )
+
+        response = await self.client.chat.completions.parse(
+            model=self.model,
+            messages=[
+                {
+                    "role": message["role"],
+                    "content": message["content"],
+                }
+                for message in messages
+            ],
+            response_format=response_format,
+        )
+
+        if not response.choices:
+            raise RuntimeError(
+                "OpenAI returned no completion choices."
+            )
+
+        message = response.choices[0].message
+
+        if message.refusal:
+            raise RuntimeError(
+                "OpenAI refused to generate the requested content."
+            )
+
+        parsed = message.parsed
+
+        if not isinstance(parsed, response_format):
+            raise RuntimeError(
+                "OpenAI returned no valid structured response."
+            )
+
+        return parsed
 
     def _validate_messages(
         self,

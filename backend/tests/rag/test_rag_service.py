@@ -411,13 +411,14 @@ async def test_answer_rejects_closed_service(rag_service):
         await rag_service.answer("What happened to Theramore?")
 
 
+
 @pytest.mark.asyncio
 async def test_close_closes_owned_dependencies(monkeypatch):
     from app.orchestrate import rag_service as rag_module
 
-    mock_embedding_generator = MagicMock()
-    mock_embedding_generator.generate_query = AsyncMock()
-    mock_embedding_generator.close = AsyncMock()
+    mock_knowledge_retriever = MagicMock()
+    mock_knowledge_retriever.retrieve = AsyncMock(return_value=[])
+    mock_knowledge_retriever.close = AsyncMock()
 
     mock_generator = MagicMock()
     mock_generator.generate = AsyncMock()
@@ -425,8 +426,8 @@ async def test_close_closes_owned_dependencies(monkeypatch):
 
     monkeypatch.setattr(
         rag_module,
-        "EmbeddingGenerator",
-        lambda: mock_embedding_generator,
+        "KnowledgeRetriever",
+        lambda **kwargs: mock_knowledge_retriever,
     )
 
     monkeypatch.setattr(
@@ -439,5 +440,44 @@ async def test_close_closes_owned_dependencies(monkeypatch):
 
     await service.close()
 
-    mock_embedding_generator.close.assert_awaited_once()
+    mock_knowledge_retriever.close.assert_awaited_once()
     mock_generator.close.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_close_does_not_close_injected_knowledge_retriever():
+    knowledge_retriever = MagicMock()
+    knowledge_retriever.retrieve = AsyncMock(return_value=[])
+    knowledge_retriever.close = AsyncMock()
+
+    generator = MagicMock()
+    generator.generate = AsyncMock()
+    generator.close = AsyncMock()
+
+    service = RAGService(
+        session=MagicMock(),
+        knowledge_retriever=knowledge_retriever,
+        generator=generator,
+    )
+
+    await service.close()
+
+    knowledge_retriever.close.assert_not_awaited()
+    generator.close.assert_not_awaited()
+
+
+def test_rejects_mixed_knowledge_retriever_dependencies():
+    knowledge_retriever = MagicMock()
+    embedding_generator = MagicMock()
+
+    with pytest.raises(
+        ValueError,
+        match="either knowledge_retriever or its individual dependencies",
+    ):
+        RAGService(
+            session=MagicMock(),
+            knowledge_retriever=knowledge_retriever,
+            embedding_generator=embedding_generator,
+        )
+
+
