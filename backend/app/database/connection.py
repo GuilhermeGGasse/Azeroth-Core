@@ -1,12 +1,22 @@
-
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
 
 
+if settings.USE_TEST_DATABASE:
+    if not settings.TEST_DATABASE_URL:
+        raise ValueError(
+            "TEST_DATABASE_URL is required when USE_TEST_DATABASE is enabled."
+        )
+
+    database_url = settings.TEST_DATABASE_URL
+else:
+    database_url = settings.DATABASE_URL
+
+
 engine = create_engine(
-    settings.DATABASE_URL,
+    database_url,
     pool_pre_ping=True,
 )
 

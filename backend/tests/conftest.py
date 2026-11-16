@@ -9,6 +9,8 @@ from app.database.models.document_chunk import DocumentChunk
 from app.database.models.source import Source
 from app.database.models.source_revision import SourceRevision
 
+from app.domains.projects.project import Project
+
 
 from app.users.user import User
 
@@ -36,6 +38,7 @@ def test_engine():
         SourceRevision.__table__,
         DocumentChunk.__table__,
         User.__table__,
+        Project.__table__,
     ]
 
     with engine.begin() as connection:
@@ -51,6 +54,7 @@ def test_engine():
     engine.dispose()
 
 
+
 @pytest.fixture
 def db_session(test_engine):
     connection = test_engine.connect()
@@ -59,6 +63,7 @@ def db_session(test_engine):
     session = Session(
         bind=connection,
         expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
     )
 
     yield session

@@ -5,6 +5,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     DATABASE_URL: str
     TEST_DATABASE_URL: str | None = None
+
+    USE_TEST_DATABASE: bool = False
+
     OPENAI_API_KEY: str
 
     EMBEDDING_MODEL: str = "text-embedding-3-small"

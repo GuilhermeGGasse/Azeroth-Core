@@ -2,6 +2,8 @@
 from fastapi import FastAPI
 
 from app.auth.routes import router as auth_router
+from app.domains.projects.router import router as projects_router
+from app.domains.researches.router import router as researches_router
 
 
 app = FastAPI(
@@ -13,6 +15,8 @@ app = FastAPI(
 
 # Routers
 app.include_router(auth_router)
+app.include_router(projects_router)
+app.include_router(researches_router)
 
 
 # Health check
