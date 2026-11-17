@@ -9,6 +9,14 @@ from app.users.user import User
 from app.domains.projects.project import Project
 from app.domains.researches.research import Research
 from app.domains.ideas.idea import Idea
+from app.domains.screenplays.screenplay import Screenplay
+
+
+from app.users.user import User
+from app.domains.projects.project import Project
+from app.domains.researches.research import Research
+from app.domains.ideas.idea import Idea
+from app.domains.screenplays.screenplay import Screenplay
 
 
 __all__ = [
@@ -22,4 +30,5 @@ __all__ = [
     "Project",
     "Research",
     "Idea",
+    "Screenplay",
 ]

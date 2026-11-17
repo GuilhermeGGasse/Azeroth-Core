@@ -122,3 +122,8 @@ class Idea(Base):
     research: Mapped["Research | None"] = relationship(
         back_populates="ideas",
     )
+    screenplays: Mapped[list["Screenplay"]] = relationship(
+        back_populates="idea",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
