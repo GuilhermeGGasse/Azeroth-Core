@@ -292,9 +292,56 @@ class TestIdeaPromptBuilder:
         system_prompt = messages[0]["content"]
 
         assert "valid JSON object" in system_prompt
-        assert "title, description, duration_minutes, editorial_rationale" in (
+        assert (
+            "title, description, duration_minutes, "
+            "editorial_rationale, sections"
+        ) in system_prompt
+
+    def test_build_requests_editorial_structure(self, builder):
+        messages = builder.build(
+            project_name="Warcraft Lore",
+            knowledge_context="Warcraft knowledge.",
+        )
+
+        system_prompt = messages[0]["content"]
+
+        assert "EDITORIAL STRUCTURE" in system_prompt
+        assert "Divide the proposed video into coherent editorial sections." in (
             system_prompt
         )
+        assert "Each section must contain a concise title and a brief summary." in (
+            system_prompt
+        )
+        assert "Arrange sections in a logical narrative or explanatory sequence." in (
+            system_prompt
+        )
+
+    def test_build_defines_section_output_format(self, builder):
+        messages = builder.build(
+            project_name="Warcraft Lore",
+            knowledge_context="Warcraft knowledge.",
+        )
+
+        system_prompt = messages[0]["content"]
+
+        assert "sections must be a non-empty array of objects." in system_prompt
+        assert "title and summary." in system_prompt
+        assert "Preserve the intended editorial order of the sections." in (
+            system_prompt
+        )
+
+    def test_build_prevents_screenplay_generation(self, builder):
+        messages = builder.build(
+            project_name="Warcraft Lore",
+            knowledge_context="Warcraft knowledge.",
+        )
+
+        system_prompt = messages[0]["content"]
+
+        assert "Do not generate narration, dialogue, visual directions," in (
+            system_prompt
+        )
+        assert "or detailed screenplay content." in system_prompt
 
     def test_build_includes_context_security_rules(self, builder):
         messages = builder.build(

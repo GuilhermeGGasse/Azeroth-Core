@@ -17,6 +17,8 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
 
+from sqlalchemy.dialects.postgresql import JSONB
+
 
 if TYPE_CHECKING:
     from app.domains.projects.project import Project
@@ -79,6 +81,13 @@ class Idea(Base):
     editorial_rationale: Mapped[str] = mapped_column(
         Text,
         nullable=False,
+    )
+    
+    sections: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
     )
 
     generation_source: Mapped[str] = mapped_column(

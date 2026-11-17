@@ -8,9 +8,15 @@ from pydantic import BaseModel
 from app.orchestrate.generation.generator import Generator
 
 
+class ExampleSection(BaseModel):
+    title: str
+    summary: str
+
+
 class ExampleResponse(BaseModel):
     title: str
     duration_minutes: int
+    sections: list[ExampleSection]
 
 
 @pytest.fixture
@@ -45,6 +51,20 @@ def parsed_response():
     return ExampleResponse(
         title="The Fall of Lordaeron",
         duration_minutes=30,
+        sections=[
+            ExampleSection(
+                title="Introduction",
+                summary="Present the historical context of Lordaeron.",
+            ),
+            ExampleSection(
+                title="The Fall",
+                summary="Explain the events that led to the kingdom's downfall.",
+            ),
+            ExampleSection(
+                title="Conclusion",
+                summary="Discuss the consequences of the kingdom's fall.",
+            ),
+        ],
     )
 
 
@@ -88,6 +108,14 @@ class TestGeneratorStructured:
         assert isinstance(result, ExampleResponse)
         assert result.title == "The Fall of Lordaeron"
         assert result.duration_minutes == 30
+
+        assert len(result.sections) == 3
+        assert isinstance(result.sections[0], ExampleSection)
+        assert result.sections[0].title == "Introduction"
+        assert (
+            result.sections[0].summary
+            == "Present the historical context of Lordaeron."
+        )
 
     async def test_generate_structured_sends_correct_response_format(
         self,
@@ -216,6 +244,12 @@ class TestGeneratorStructured:
         wrong_response = ExampleResponse(
             title="The Fall of Lordaeron",
             duration_minutes=30,
+            sections=[
+                ExampleSection(
+                    title="Introduction",
+                    summary="Historical context.",
+                ),
+            ],
         )
 
         mock_client.chat.completions.parse.return_value = (

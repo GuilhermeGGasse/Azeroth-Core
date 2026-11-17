@@ -6,6 +6,7 @@ import pytest
 from app.domains.ideas.schemas import (
     IdeaDurationMinutes,
     IdeaGeneratedContent,
+    IdeaSection,
 )
 from app.orchestrate.editorial.idea_generator import IdeaGenerator
 from app.orchestrate.generation.generator import Generator
@@ -41,6 +42,24 @@ def generated_content():
             "The topic offers an opportunity to explore "
             "one of Warcraft's major narrative developments."
         ),
+        sections=[
+            IdeaSection(
+                title="Introduction",
+                summary="Introduce Arthas and the context of his story.",
+            ),
+            IdeaSection(
+                title="The Fall of Lordaeron",
+                summary="Explore the events that led to Arthas's downfall.",
+            ),
+            IdeaSection(
+                title="The Lich King",
+                summary="Explain Arthas's transformation and its consequences.",
+            ),
+            IdeaSection(
+                title="Conclusion",
+                summary="Summarize the significance of Arthas's story.",
+            ),
+        ],
     )
 
 
@@ -83,6 +102,30 @@ class TestIdeaGenerator:
 
         assert result is generated_content
         assert isinstance(result, IdeaGeneratedContent)
+        assert result.sections == generated_content.sections
+        assert len(result.sections) == 4
+
+    async def test_generate_preserves_section_structure(
+        self,
+        idea_generator,
+        generated_content,
+    ):
+        result = await idea_generator.generate(
+            project_name="Warcraft Lore",
+            knowledge_context="Retrieved Warcraft context.",
+        )
+
+        assert all(
+            isinstance(section, IdeaSection)
+            for section in result.sections
+        )
+
+        assert result.sections[0].title == "Introduction"
+        assert result.sections[0].summary == (
+            "Introduce Arthas and the context of his story."
+        )
+
+        assert result.sections[-1].title == "Conclusion"
 
     async def test_generate_builds_prompt_with_correct_arguments(
         self,

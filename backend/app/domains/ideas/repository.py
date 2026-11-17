@@ -22,6 +22,7 @@ class IdeaRepository:
         duration_minutes: int,
         editorial_rationale: str,
         generation_source: str,
+        sections: list[dict[str, str]],
     ) -> Idea | None:
         project = self.db.scalar(
             select(Project).where(
@@ -55,6 +56,7 @@ class IdeaRepository:
             duration_minutes=duration_minutes,
             editorial_rationale=editorial_rationale,
             generation_source=generation_source,
+            sections=sections,
         )
 
         self.db.add(idea)

@@ -158,6 +158,10 @@ class IdeaService:
                 duration_minutes=generated_content.duration_minutes.value,
                 editorial_rationale=generated_content.editorial_rationale,
                 generation_source=generation_source.value,
+                sections=[
+                    section.model_dump()
+                    for section in generated_content.sections
+                ],
             )
 
             if idea is None:
@@ -206,8 +210,7 @@ class IdeaService:
         finally:
             if self._owns_idea_generator:
                 await self.idea_generator.generator.close()
-    
-    
+
     def get_by_id(
         self,
         idea_id: int,
@@ -228,7 +231,6 @@ class IdeaService:
 
         return idea
 
-
     def get_by_project_id(
         self,
         project_id: int,
@@ -243,7 +245,6 @@ class IdeaService:
             project_id=project_id,
             user_id=user_id,
         )
-
 
     def update(
         self,
@@ -286,7 +287,6 @@ class IdeaService:
             self.db.rollback()
             raise
 
-
     def delete(
         self,
         idea_id: int,
@@ -309,4 +309,3 @@ class IdeaService:
         except Exception:
             self.db.rollback()
             raise
-

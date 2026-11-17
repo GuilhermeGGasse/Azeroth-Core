@@ -67,6 +67,20 @@ def idea_response():
         "description": "An explanatory video about the fall of Lordaeron.",
         "duration_minutes": 30,
         "editorial_rationale": "A relevant historical topic.",
+        "sections": [
+            {
+                "title": "Introduction",
+                "summary": "Introduces the historical context of Lordaeron.",
+            },
+            {
+                "title": "The Fall of Lordaeron",
+                "summary": "Explains the events that led to the kingdom's fall.",
+            },
+            {
+                "title": "Conclusion",
+                "summary": "Summarizes the historical consequences.",
+            },
+        ],
         "generation_source": "project_based",
         "status": "generated",
         "created_at": datetime(
@@ -108,6 +122,7 @@ class TestIdeaRouterGeneration:
             "Focus on historical context."
         )
         assert call.kwargs["user_id"] == 1
+        assert response.json()["sections"] == idea_response["sections"]
 
     def test_generate_idea_with_research(
         self,
@@ -220,6 +235,7 @@ class TestIdeaRouterRetrieval:
         assert response.status_code == 200
         assert response.json()["id"] == 1
         assert response.json()["title"] == idea_response["title"]
+        assert response.json()["sections"] == idea_response["sections"]
 
         mock_service.get_by_id.assert_called_once_with(
             idea_id=1,
@@ -251,6 +267,7 @@ class TestIdeaRouterRetrieval:
         assert response.status_code == 200
         assert len(response.json()) == 1
         assert response.json()[0]["project_id"] == 10
+        assert response.json()[0]["sections"] == idea_response["sections"]
 
         mock_service.get_by_project_id.assert_called_once_with(
             project_id=10,

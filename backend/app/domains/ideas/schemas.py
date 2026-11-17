@@ -21,6 +21,15 @@ class IdeaGenerationSource(str, Enum):
     PROJECT_BASED = "project_based"
 
 
+class IdeaSection(BaseModel):
+    title: str = Field(min_length=1)
+    summary: str = Field(min_length=1)
+
+    model_config = ConfigDict(
+        str_strip_whitespace=True,
+    )
+
+
 class IdeaGenerate(BaseModel):
     project_id: int = Field(gt=0)
     research_id: int | None = Field(default=None, gt=0)
@@ -39,6 +48,7 @@ class IdeaGeneratedContent(BaseModel):
     description: str = Field(min_length=1)
     duration_minutes: IdeaDurationMinutes
     editorial_rationale: str = Field(min_length=1)
+    sections: list[IdeaSection] = Field(min_length=1)
 
     model_config = ConfigDict(
         str_strip_whitespace=True,
@@ -85,6 +95,7 @@ class IdeaResponse(BaseModel):
     description: str
     duration_minutes: IdeaDurationMinutes
     editorial_rationale: str
+    sections: list[IdeaSection]
     generation_source: IdeaGenerationSource
     status: IdeaStatus
     created_at: datetime

@@ -1,6 +1,6 @@
 
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, call
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -8,16 +8,17 @@ from app.domains.ideas.schemas import (
     IdeaDurationMinutes,
     IdeaGenerate,
     IdeaGenerationSource,
+    IdeaSection,
 )
-from app.orchestrate.context.context_builder import ContextBuilder
-from app.orchestrate.editorial.idea_generator import IdeaGenerator
-from app.orchestrate.retrieval.knowledge_retriever import KnowledgeRetriever
 from app.domains.ideas.service import (
     IdeaService,
     ProjectNotFoundError,
     ResearchNotCompletedError,
     ResearchNotFoundError,
 )
+from app.orchestrate.context.context_builder import ContextBuilder
+from app.orchestrate.editorial.idea_generator import IdeaGenerator
+from app.orchestrate.retrieval.knowledge_retriever import KnowledgeRetriever
 
 
 @pytest.fixture
@@ -46,12 +47,31 @@ def research():
 
 
 @pytest.fixture
-def generated_content():
+def generated_sections():
+    return [
+        IdeaSection(
+            title="Introduction",
+            summary="Introduces Arthas and his role in Lordaeron.",
+        ),
+        IdeaSection(
+            title="The Fall of Arthas",
+            summary="Explains the events that led to his corruption.",
+        ),
+        IdeaSection(
+            title="Conclusion",
+            summary="Summarizes the consequences of Arthas's transformation.",
+        ),
+    ]
+
+
+@pytest.fixture
+def generated_content(generated_sections):
     return SimpleNamespace(
         title="The Fall of Arthas",
         description="An explanatory video about Arthas's fall.",
         duration_minutes=IdeaDurationMinutes.THIRTY,
         editorial_rationale="A major narrative development in Warcraft.",
+        sections=generated_sections,
     )
 
 
@@ -138,6 +158,7 @@ class TestIdeaService:
         idea_service,
         project,
         generate_data,
+        generated_content,
         persisted_idea,
         mock_knowledge_retriever,
         mock_context_builder,
@@ -182,6 +203,10 @@ class TestIdeaService:
             duration_minutes=30,
             editorial_rationale="A major narrative development in Warcraft.",
             generation_source=IdeaGenerationSource.PROJECT_BASED.value,
+            sections=[
+                section.model_dump()
+                for section in generated_content.sections
+            ],
         )
 
         db.commit.assert_called_once()
@@ -224,6 +249,10 @@ class TestIdeaService:
             duration_minutes=30,
             editorial_rationale=generated_content.editorial_rationale,
             generation_source=IdeaGenerationSource.RESEARCH_BASED.value,
+            sections=[
+                section.model_dump()
+                for section in generated_content.sections
+            ],
         )
 
     async def test_generate_rejects_missing_project(
