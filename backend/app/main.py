@@ -6,6 +6,7 @@ from app.domains.projects.router import router as projects_router
 from app.domains.researches.router import router as researches_router
 from app.domains.ideas.router import router as ideas_router
 from app.domains.screenplays.router import router as screenplays_router
+from app.domains.voice.router import router as voices_router
 
 
 app = FastAPI(
@@ -21,6 +22,7 @@ app.include_router(projects_router)
 app.include_router(researches_router)
 app.include_router(ideas_router)
 app.include_router(screenplays_router)
+app.include_router(voices_router)
 
 
 # Health check

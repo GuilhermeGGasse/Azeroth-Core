@@ -76,3 +76,7 @@ class Screenplay(Base):
     idea: Mapped["Idea"] = relationship(
         back_populates="screenplays",
     )
+    voice_generations: Mapped[list["VoiceGeneration"]] = relationship(
+        back_populates="screenplay",
+        cascade="all, delete-orphan",
+    )
