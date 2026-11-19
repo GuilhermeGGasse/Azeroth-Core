@@ -1,10 +1,12 @@
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.domains.projects.project import Project
 from app.domains.screenplays.screenplay import Screenplay
 from app.domains.voice.voice import VoiceGeneration
+
+from datetime import datetime, timedelta, timezone
 
 
 class VoiceRepository:
@@ -131,3 +133,87 @@ class VoiceRepository:
     def delete(self, generation: VoiceGeneration) -> None:
         self.db.delete(generation)
         self.db.flush()
+    
+
+    def claim_next_queued(self) -> VoiceGeneration | None:
+        """Atomically claim the next available queued generation."""
+
+        statement = (
+            select(VoiceGeneration)
+            .where(VoiceGeneration.status == "queued")
+            .order_by(
+                VoiceGeneration.created_at.asc(),
+                VoiceGeneration.id.asc(),
+            )
+            .limit(1)
+            .with_for_update(skip_locked=True)
+        )
+
+        generation = self.db.scalar(statement)
+
+        if generation is None:
+            return None
+
+        generation.status = "processing"
+        generation.started_at = datetime.now(timezone.utc)
+        generation.attempts += 1
+        generation.error_message = None
+
+        self.db.flush()
+
+        return generation
+    
+
+    def recover_stale_generations(
+        self,
+        *,
+        timeout_seconds: int,
+        max_attempts: int,
+    ) -> int:
+        """Recover processing generations that exceeded their timeout."""
+
+        if timeout_seconds <= 0:
+            raise ValueError("Timeout must be greater than zero.")
+
+        if max_attempts <= 0:
+            raise ValueError("Maximum attempts must be greater than zero.")
+
+        now = datetime.now(timezone.utc)
+        cutoff = now - timedelta(seconds=timeout_seconds)
+
+        statement = (
+            select(VoiceGeneration)
+            .where(
+                VoiceGeneration.status == "processing",
+                or_(
+                    VoiceGeneration.started_at <= cutoff,
+                    and_(
+                        VoiceGeneration.started_at.is_(None),
+                        VoiceGeneration.created_at <= cutoff,
+                    ),
+                ),
+            )
+            .order_by(
+                VoiceGeneration.created_at.asc(),
+                VoiceGeneration.id.asc(),
+            )
+            .with_for_update(skip_locked=True)
+        )
+
+        generations = self.db.scalars(statement).all()
+
+        for generation in generations:
+            if generation.attempts >= max_attempts:
+                generation.status = "failed"
+                generation.error_message = (
+                    "Maximum generation attempts exceeded."
+                )
+            else:
+                generation.status = "queued"
+                generation.started_at = None
+                generation.error_message = None
+
+        self.db.flush()
+
+        return len(generations)
+

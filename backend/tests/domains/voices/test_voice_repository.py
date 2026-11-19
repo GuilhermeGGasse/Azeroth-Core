@@ -1,6 +1,6 @@
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -107,11 +107,15 @@ def make_screenplay(
     return screenplay
 
 
+
 def make_voice_generation(
     db_session,
     screenplay_id,
     block_index=0,
     status="queued",
+    attempts=0,
+    started_at=None,
+    created_at=None,
 ):
     generation = VoiceGeneration(
         screenplay_id=screenplay_id,
@@ -122,10 +126,18 @@ def make_voice_generation(
         language="Portuguese",
         source_text="A test narration.",
         status=status,
+        attempts=attempts,
+        started_at=started_at,
     )
+
+    if created_at is not None:
+        generation.created_at = created_at
+
     db_session.add(generation)
     db_session.flush()
+
     return generation
+
 
 
 # ---------------------------------------------------------------------
@@ -542,3 +554,202 @@ class TestVoiceRepositorySessionBehavior:
         )
 
         assert db_session.in_transaction()
+
+
+# ---------------------------------------------------------------------
+# Recovery
+# ---------------------------------------------------------------------
+
+
+class TestVoiceRepositoryRecovery:
+
+    def test_recover_stale_generation_to_queued(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+        idea = make_idea(db_session, project.id)
+        screenplay = make_screenplay(
+            db_session,
+            project.id,
+            idea.id,
+        )
+
+        old_started_at = datetime.now(timezone.utc) - timedelta(
+            hours=2
+        )
+
+        generation = make_voice_generation(
+            db_session,
+            screenplay.id,
+            status="processing",
+            attempts=1,
+            started_at=old_started_at,
+        )
+
+        recovered = repository.recover_stale_generations(
+            timeout_seconds=3600,
+            max_attempts=3,
+        )
+
+        assert recovered == 1
+        assert generation.status == "queued"
+        assert generation.started_at is None
+        assert generation.attempts == 1
+        assert generation.error_message is None
+
+    def test_mark_stale_generation_as_failed_after_max_attempts(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+        idea = make_idea(db_session, project.id)
+        screenplay = make_screenplay(
+            db_session,
+            project.id,
+            idea.id,
+        )
+
+        old_started_at = datetime.now(timezone.utc) - timedelta(
+            hours=2
+        )
+
+        generation = make_voice_generation(
+            db_session,
+            screenplay.id,
+            status="processing",
+            attempts=3,
+            started_at=old_started_at,
+        )
+
+        recovered = repository.recover_stale_generations(
+            timeout_seconds=3600,
+            max_attempts=3,
+        )
+
+        assert recovered == 1
+        assert generation.status == "failed"
+        assert generation.started_at == old_started_at
+        assert generation.attempts == 3
+        assert (
+            generation.error_message
+            == "Maximum generation attempts exceeded."
+        )
+
+    def test_ignore_generation_within_timeout(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+        idea = make_idea(db_session, project.id)
+        screenplay = make_screenplay(
+            db_session,
+            project.id,
+            idea.id,
+        )
+
+        recent_started_at = datetime.now(timezone.utc) - timedelta(
+            minutes=5
+        )
+
+        generation = make_voice_generation(
+            db_session,
+            screenplay.id,
+            status="processing",
+            attempts=1,
+            started_at=recent_started_at,
+        )
+
+        recovered = repository.recover_stale_generations(
+            timeout_seconds=3600,
+            max_attempts=3,
+        )
+
+        assert recovered == 0
+        assert generation.status == "processing"
+        assert generation.started_at == recent_started_at
+
+    def test_recover_generation_without_started_at(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+        idea = make_idea(db_session, project.id)
+        screenplay = make_screenplay(
+            db_session,
+            project.id,
+            idea.id,
+        )
+
+        old_created_at = datetime.now(timezone.utc) - timedelta(
+            hours=2
+        )
+
+        generation = make_voice_generation(
+            db_session,
+            screenplay.id,
+            status="processing",
+            attempts=1,
+            started_at=None,
+            created_at=old_created_at,
+        )
+
+        recovered = repository.recover_stale_generations(
+            timeout_seconds=3600,
+            max_attempts=3,
+        )
+
+        assert recovered == 1
+        assert generation.status == "queued"
+        assert generation.started_at is None
+
+    def test_recovery_does_not_commit(
+        self,
+        db_session,
+        repository,
+        project_owner,
+        monkeypatch,
+    ):
+        project = make_project(db_session, project_owner.id)
+        idea = make_idea(db_session, project.id)
+        screenplay = make_screenplay(
+            db_session,
+            project.id,
+            idea.id,
+        )
+
+        old_started_at = datetime.now(timezone.utc) - timedelta(
+            hours=2
+        )
+
+        make_voice_generation(
+            db_session,
+            screenplay.id,
+            status="processing",
+            attempts=1,
+            started_at=old_started_at,
+        )
+
+        def fail_if_committed():
+            raise AssertionError(
+                "Repository must not commit the transaction."
+            )
+
+        monkeypatch.setattr(db_session, "commit", fail_if_committed)
+
+        recovered = repository.recover_stale_generations(
+            timeout_seconds=3600,
+            max_attempts=3,
+        )
+
+        assert recovered == 1
+        assert db_session.in_transaction()
+

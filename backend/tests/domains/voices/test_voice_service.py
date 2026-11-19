@@ -6,6 +6,8 @@ import pytest
 from app.domains.voice.schema import VoiceGenerationCreate
 from app.domains.voice.service import (
     InvalidVoiceBlockError,
+    VoiceAudioFileNotFoundError,
+    VoiceAudioNotReadyError,
     VoiceBlockNotFoundError,
     VoiceGenerationCreationError,
     VoiceGenerationNotFoundError,
@@ -394,3 +396,83 @@ def test_get_by_screenplay_id_raises_when_screenplay_not_found(
         )
 
     service.voice_repository.get_by_screenplay_id.assert_not_called()
+
+
+# ---------------------------------------------------------------------
+# Get audio path
+# ---------------------------------------------------------------------
+
+
+def test_get_audio_path_success(service, generation, tmp_path):
+    audio_file = tmp_path / "200.wav"
+    audio_file.write_bytes(b"fake wav content")
+
+    generation.status = "completed"
+    generation.audio_path = str(audio_file)
+    service.voice_repository.get_by_id.return_value = generation
+
+    result = service.get_audio_path(
+        generation_id=200,
+        user_id=5,
+    )
+
+    assert result == audio_file
+    service.voice_repository.get_by_id.assert_called_once_with(
+        generation_id=200,
+        user_id=5,
+    )
+
+
+def test_get_audio_path_raises_when_generation_not_found(service):
+    service.voice_repository.get_by_id.return_value = None
+
+    with pytest.raises(VoiceGenerationNotFoundError):
+        service.get_audio_path(
+            generation_id=200,
+            user_id=5,
+        )
+
+
+@pytest.mark.parametrize("generation_status", ["queued", "processing", "failed"])
+def test_get_audio_path_rejects_generation_not_completed(
+    service,
+    generation,
+    generation_status,
+):
+    generation.status = generation_status
+    generation.audio_path = "storage/voice/200.wav"
+    service.voice_repository.get_by_id.return_value = generation
+
+    with pytest.raises(VoiceAudioNotReadyError):
+        service.get_audio_path(
+            generation_id=200,
+            user_id=5,
+        )
+
+
+def test_get_audio_path_rejects_missing_audio_path(service, generation):
+    generation.status = "completed"
+    generation.audio_path = None
+    service.voice_repository.get_by_id.return_value = generation
+
+    with pytest.raises(VoiceAudioFileNotFoundError):
+        service.get_audio_path(
+            generation_id=200,
+            user_id=5,
+        )
+
+
+def test_get_audio_path_rejects_nonexistent_file(
+    service,
+    generation,
+    tmp_path,
+):
+    generation.status = "completed"
+    generation.audio_path = str(tmp_path / "missing.wav")
+    service.voice_repository.get_by_id.return_value = generation
+
+    with pytest.raises(VoiceAudioFileNotFoundError):
+        service.get_audio_path(
+            generation_id=200,
+            user_id=5,
+        )

@@ -1,5 +1,6 @@
 
 from datetime import datetime, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -13,6 +14,9 @@ from app.domains.voice import router as voice_router
 from app.domains.voice.service import (
     InvalidVoiceBlockError,
     VoiceBlockNotFoundError,
+    VoiceGenerationCreationError,
+    VoiceAudioFileNotFoundError,
+    VoiceAudioNotReadyError,
     VoiceGenerationNotFoundError,
     VoiceScreenplayNotFoundError,
 )
@@ -93,7 +97,10 @@ class TestVoiceRouterGeneration:
         mock_service,
         voice_response,
     ):
-        mock_service.create.return_value = voice_response
+        mock_service.create.return_value = {
+            **voice_response,
+            "internal_data": "should_not_be_exposed",
+        }
 
         response = client.post(
             "/voice/generate",
@@ -113,6 +120,7 @@ class TestVoiceRouterGeneration:
         assert response.json()["source_text"] == (
             voice_response["source_text"]
         )
+        assert "internal_data" not in response.json()
 
         mock_service.create.assert_called_once()
 
@@ -141,6 +149,7 @@ class TestVoiceRouterGeneration:
                 "provider": "qwen",
                 "model": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
                 "voice_id": "Ryan",
+                "language":"English",
             },
         )
 
@@ -164,6 +173,7 @@ class TestVoiceRouterGeneration:
                 "provider": "qwen",
                 "model": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
                 "voice_id": "Ryan",
+                "language":"English",
             },
         )
 
@@ -189,6 +199,7 @@ class TestVoiceRouterGeneration:
                 "provider": "qwen",
                 "model": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
                 "voice_id": "Ryan",
+                "language":"English",
             },
         )
 
@@ -213,6 +224,53 @@ class TestVoiceRouterGeneration:
         )
 
         assert response.status_code == 422
+    
+    def test_create_voice_generation_without_authentication(
+        self,
+        app,
+        client,
+    ):
+        app.dependency_overrides.pop(get_current_user)
+
+        response = client.post(
+            "/voice/generate",
+            json={
+                "screenplay_id": 10,
+                "block_index": 0,
+                "provider": "qwen",
+                "model": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
+                "voice_id": "Ryan",
+                "language": "Portuguese",
+            },
+        )
+
+        assert response.status_code == 401
+
+    def test_create_voice_generation_with_creation_error(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.create.side_effect = VoiceGenerationCreationError(
+            "Database persistence failed."
+        )
+
+        response = client.post(
+            "/voice/generate",
+            json={
+                "screenplay_id": 10,
+                "block_index": 0,
+                "provider": "qwen",
+                "model": "Qwen3-TTS-12Hz-0.6B-CustomVoice",
+                "voice_id": "Ryan",
+                "language": "Portuguese",
+            },
+        )
+
+        assert response.status_code == 500
+        assert response.json()["detail"] == (
+            "Failed to create voice generation."
+        )
 
 
 # ----------------------------------------------------------------------
@@ -317,3 +375,95 @@ class TestVoiceRouterRetrieval:
 
         assert response.status_code == 404
         assert response.json()["detail"] == "Screenplay not found."
+
+    def test_get_voice_generation_audio(
+        self,
+        client,
+        mock_service,
+        tmp_path,
+    ):
+        audio_path = tmp_path / "voice-1.wav"
+        audio_content = b"fake wav audio content"
+        audio_path.write_bytes(audio_content)
+
+        mock_service.get_audio_path.return_value = audio_path
+
+        response = client.get("/voice/1/audio")
+
+        assert response.status_code == 200
+        assert response.content == audio_content
+        assert response.headers["content-type"] == "audio/wav"
+        assert "voice-1.wav" in response.headers["content-disposition"]
+
+        mock_service.get_audio_path.assert_called_once_with(
+            generation_id=1,
+            user_id=1,
+        )
+
+    def test_get_voice_generation_audio_without_authentication(
+        self,
+        app,
+        client,
+        mock_service,
+    ):
+        app.dependency_overrides.pop(get_current_user)
+
+        response = client.get("/voice/1/audio")
+
+        assert response.status_code == 401
+        mock_service.get_audio_path.assert_not_called()
+
+    def test_get_voice_generation_audio_when_generation_not_found(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.get_audio_path.side_effect = (
+            VoiceGenerationNotFoundError(
+                "Voice generation not found."
+            )
+        )
+
+        response = client.get("/voice/999999/audio")
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == (
+            "Voice generation not found."
+        )
+
+    def test_get_voice_generation_audio_when_not_completed(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.get_audio_path.side_effect = (
+            VoiceAudioNotReadyError(
+                "Voice generation is not completed."
+            )
+        )
+
+        response = client.get("/voice/1/audio")
+
+        assert response.status_code == 409
+        assert response.json()["detail"] == (
+            "Voice generation is not completed."
+        )
+
+    def test_get_voice_generation_audio_when_file_not_found(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.get_audio_path.side_effect = (
+            VoiceAudioFileNotFoundError(
+                "Generated audio file is unavailable."
+            )
+        )
+
+        response = client.get("/voice/1/audio")
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == (
+            "Generated audio file not found."
+        )
+

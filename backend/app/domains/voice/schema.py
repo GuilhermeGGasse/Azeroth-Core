@@ -19,7 +19,7 @@ class VoiceGenerationCreate(BaseModel):
     provider: str = Field(min_length=1, max_length=50)
     model: str = Field(min_length=1, max_length=100)
     voice_id: str = Field(min_length=1, max_length=100)
-    language: str = Field(default="Portuguese", max_length=50)
+    language: str = Field(min_length=1)
 
     model_config = ConfigDict(str_strip_whitespace=True)
 

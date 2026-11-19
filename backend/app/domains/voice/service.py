@@ -1,4 +1,6 @@
 
+from pathlib import Path
+
 from sqlalchemy.orm import Session
 
 from app.domains.screenplays.repository import ScreenplayRepository
@@ -26,6 +28,14 @@ class VoiceGenerationNotFoundError(Exception):
 
 class VoiceGenerationCreationError(Exception):
     """Raised when a voice generation cannot be persisted."""
+
+
+class VoiceAudioNotReadyError(Exception):
+    """Raised when the generated audio is not ready for retrieval."""
+
+
+class VoiceAudioFileNotFoundError(Exception):
+    """Raised when the generated audio file is unavailable."""
 
 
 class VoiceService:
@@ -133,6 +143,38 @@ class VoiceService:
             )
 
         return generation
+
+
+    def get_audio_path(
+        self,
+        generation_id: int,
+        user_id: int,
+    ) -> Path:
+        """Return the audio file path after validating access and availability."""
+
+        generation = self.get_by_id(
+            generation_id=generation_id,
+            user_id=user_id,
+        )
+
+        if generation.status != "completed":
+            raise VoiceAudioNotReadyError(
+                "Voice generation is not completed."
+            )
+
+        if not generation.audio_path:
+            raise VoiceAudioFileNotFoundError(
+                "Generated audio file is unavailable."
+            )
+
+        audio_path = Path(generation.audio_path)
+
+        if not audio_path.is_file():
+            raise VoiceAudioFileNotFoundError(
+                "Generated audio file is unavailable."
+            )
+
+        return audio_path
 
     def get_by_screenplay_id(
         self,

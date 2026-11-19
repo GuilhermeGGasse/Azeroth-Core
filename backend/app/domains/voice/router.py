@@ -1,5 +1,6 @@
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
@@ -11,8 +12,11 @@ from app.domains.voice.schema import (
 )
 from app.domains.voice.service import (
     VoiceBlockNotFoundError,
+    VoiceGenerationCreationError,
     VoiceGenerationNotFoundError,
     VoiceScreenplayNotFoundError,
+    VoiceAudioFileNotFoundError,
+    VoiceAudioNotReadyError,
     InvalidVoiceBlockError,
     VoiceService,
 )
@@ -32,7 +36,7 @@ router = APIRouter(
 
 def get_voice_service(
     db: Session = Depends(get_db),
-):
+) -> VoiceService:
     return VoiceService(db)
 
 
@@ -71,8 +75,14 @@ def create_voice_generation(
 
     except InvalidVoiceBlockError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=str(exc),
+        ) from exc
+        
+    except VoiceGenerationCreationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Failed to create voice generation.",
         ) from exc
 
 
@@ -104,6 +114,52 @@ def get_voice_generations_by_screenplay(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Screenplay not found.",
+        ) from exc
+
+
+
+
+@router.get(
+    "/{generation_id}/audio",
+    response_class=FileResponse,
+    responses={
+        404: {"description": "Voice generation or audio file not found."},
+        409: {"description": "Voice generation is not completed."},
+    },
+)
+def get_voice_generation_audio(
+    generation_id: int,
+    service: VoiceService = Depends(get_voice_service),
+    current_user: User = Depends(get_current_user),
+) -> FileResponse:
+    try:
+        audio_path = service.get_audio_path(
+            generation_id=generation_id,
+            user_id=current_user.id,
+        )
+
+        return FileResponse(
+            path=audio_path,
+            media_type="audio/wav",
+            filename=f"voice-{generation_id}{audio_path.suffix or '.wav'}",
+        )
+
+    except VoiceGenerationNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Voice generation not found.",
+        ) from exc
+
+    except VoiceAudioNotReadyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Voice generation is not completed.",
+        ) from exc
+
+    except VoiceAudioFileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Generated audio file not found.",
         ) from exc
 
 

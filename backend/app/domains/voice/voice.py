@@ -69,6 +69,18 @@ class VoiceGeneration(Base):
         index=True,
     )
 
+    attempts: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0",
+    )
+
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     audio_path: Mapped[str | None] = mapped_column(
         String(500),
         nullable=True,
