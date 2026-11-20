@@ -8,6 +8,18 @@ from app.domains.researches.repository import ResearchRepository
 from app.domains.researches.research import Research
 from app.users.user import User
 
+from sqlalchemy import update
+
+from datetime import datetime, timedelta, timezone
+
+@pytest.fixture
+def clean_research_queue(db_session):
+    db_session.execute(
+        update(Research)
+        .where(Research.status == "pending")
+        .values(status="completed")
+    )
+    db_session.flush()
 
 @pytest.fixture
 def project_owner(db_session):
@@ -54,12 +66,18 @@ def make_research(
     query="Test research query",
     result=None,
     status="pending",
+    attempts=0,
+    started_at=None,
+    error_message=None,
 ):
     research = Research(
         project_id=project_id,
         query=query,
         result=result,
         status=status,
+        attempts=attempts,
+        started_at=started_at,
+        error_message=error_message,
     )
     db_session.add(research)
     db_session.flush()
@@ -284,3 +302,202 @@ class TestResearchRepositorySessionBehavior:
         )
 
         assert db_session.in_transaction()
+
+class TestResearchRepositoryClaim:
+
+    def test_claim_next_pending(
+        self,
+        db_session,
+        repository,
+        project_owner,
+        clean_research_queue,
+    ):
+        project = make_project(db_session, project_owner.id)
+
+        research = make_research(
+            db_session,
+            project.id,
+            error_message="Previous error",
+        )
+
+        claimed = repository.claim_next_pending()
+
+        assert claimed is not None
+        assert claimed.id == research.id
+        assert claimed.status == "processing"
+        assert claimed.attempts == 1
+        assert claimed.started_at is not None
+        assert claimed.error_message is None
+
+    def test_claim_next_pending_returns_oldest(
+        self,
+        db_session,
+        repository,
+        project_owner,
+        clean_research_queue,
+    ):
+        project = make_project(db_session, project_owner.id)
+
+        first = make_research(db_session, project.id)
+        second = make_research(db_session, project.id)
+
+        claimed = repository.claim_next_pending()
+
+        assert claimed is not None
+        assert claimed.id == first.id
+        assert claimed.id != second.id
+
+    def test_claim_next_pending_returns_none_when_queue_is_empty(
+        self,
+        repository,
+        clean_research_queue,
+    ):
+        claimed = repository.claim_next_pending()
+
+        assert claimed is None
+
+    def test_claim_next_pending_ignores_processing_researches(
+        self,
+        db_session,
+        repository,
+        project_owner,
+        clean_research_queue,
+    ):
+        project = make_project(db_session, project_owner.id)
+
+        processing = make_research(
+            db_session,
+            project.id,
+            status="processing",
+            attempts=1,
+            started_at=datetime.now(timezone.utc),
+        )
+
+        pending = make_research(
+            db_session,
+            project.id,
+        )
+
+        claimed = repository.claim_next_pending()
+
+        assert claimed is not None
+        assert claimed.id == pending.id
+        assert claimed.id != processing.id
+
+class TestResearchRepositoryRecovery:
+
+    def test_recover_stale_research_returns_to_pending(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+
+        old_started_at = datetime.now(timezone.utc) - timedelta(
+            hours=1
+        )
+
+        research = make_research(
+            db_session,
+            project.id,
+            status="processing",
+            attempts=1,
+            started_at=old_started_at,
+        )
+
+        recovered = repository.recover_stale_researches(
+            timeout_seconds=300,
+            max_attempts=3,
+        )
+
+        assert recovered == 1
+        assert research.status == "pending"
+        assert research.started_at is None
+        assert research.error_message is not None
+
+    def test_recover_stale_research_marks_failed_at_max_attempts(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+
+        old_started_at = datetime.now(timezone.utc) - timedelta(
+            hours=1
+        )
+
+        research = make_research(
+            db_session,
+            project.id,
+            status="processing",
+            attempts=3,
+            started_at=old_started_at,
+        )
+
+        recovered = repository.recover_stale_researches(
+            timeout_seconds=300,
+            max_attempts=3,
+        )
+
+        assert recovered == 1
+        assert research.status == "failed"
+        assert research.started_at is None
+        assert research.error_message is not None
+
+    def test_recover_stale_research_ignores_recent_processing(
+        self,
+        db_session,
+        repository,
+        project_owner,
+    ):
+        project = make_project(db_session, project_owner.id)
+
+        research = make_research(
+            db_session,
+            project.id,
+            status="processing",
+            attempts=1,
+            started_at=datetime.now(timezone.utc),
+        )
+
+        recovered = repository.recover_stale_researches(
+            timeout_seconds=300,
+            max_attempts=3,
+        )
+
+        assert recovered == 0
+        assert research.status == "processing"
+
+    def test_recover_stale_research_returns_zero_when_none_exist(
+        self,
+        repository,
+    ):
+        recovered = repository.recover_stale_researches(
+            timeout_seconds=300,
+            max_attempts=3,
+        )
+
+        assert recovered == 0
+
+    @pytest.mark.parametrize(
+        "timeout_seconds,max_attempts",
+        [
+            (0, 3),
+            (-1, 3),
+            (300, 0),
+            (300, -1),
+        ],
+    )
+    def test_recover_stale_research_validates_arguments(
+        self,
+        repository,
+        timeout_seconds,
+        max_attempts,
+    ):
+        with pytest.raises(ValueError):
+            repository.recover_stale_researches(
+                timeout_seconds=timeout_seconds,
+                max_attempts=max_attempts,
+            )

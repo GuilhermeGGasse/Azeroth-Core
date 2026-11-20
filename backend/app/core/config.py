@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    
+    RESEARCH_POLL_INTERVAL: float = 5.0
+    RESEARCH_PROCESSING_TIMEOUT: int = 600
+    RESEARCH_MAX_ATTEMPTS: int = 3
+    RESEARCH_MIN_SIMILARITY: float = 0.40
 
     model_config = SettingsConfigDict(
         env_file=".env",

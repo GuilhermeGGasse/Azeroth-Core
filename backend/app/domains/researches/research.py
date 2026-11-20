@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
+    Integer,
     Text,
     func,
     text,
@@ -29,6 +30,10 @@ class Research(Base):
         CheckConstraint(
             "status IN ('pending', 'processing', 'completed', 'failed')",
             name="ck_researches_status",
+        ),
+        CheckConstraint(
+            "attempts >= 0",
+            name="ck_researches_attempts",
         ),
     )
 
@@ -62,6 +67,28 @@ class Research(Base):
         server_default=text("'pending'"),
     )
 
+    attempts: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default=text("0"),
+    )
+
+    started_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    completed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
+    error_message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -78,6 +105,7 @@ class Research(Base):
     project: Mapped["Project"] = relationship(
         back_populates="researches",
     )
+
     ideas: Mapped[list["Idea"]] = relationship(
         back_populates="research",
         passive_deletes=True,

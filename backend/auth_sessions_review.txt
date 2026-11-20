@@ -1,0 +1,402 @@
+=== ESTRUTURA DOS DIRETÓRIOS ===
+
+=== app\core ===
+C:\Azeroth_Core\backend\app\core\__init__.py
+C:\Azeroth_Core\backend\app\core\config.py
+C:\Azeroth_Core\backend\app\core\security.py
+C:\Azeroth_Core\backend\app\core\__pycache__\__init__.cpython-312.pyc
+C:\Azeroth_Core\backend\app\core\__pycache__\config.cpython-312.pyc
+C:\Azeroth_Core\backend\app\core\__pycache__\security.cpython-312.pyc
+
+=== app\database ===
+C:\Azeroth_Core\backend\app\database\__init__.py
+C:\Azeroth_Core\backend\app\database\base.py
+C:\Azeroth_Core\backend\app\database\connection.py
+C:\Azeroth_Core\backend\app\database\models\__init__.py
+C:\Azeroth_Core\backend\app\database\models\chunk_entity.py
+C:\Azeroth_Core\backend\app\database\models\document_chunk.py
+C:\Azeroth_Core\backend\app\database\models\entity_relation.py
+C:\Azeroth_Core\backend\app\database\models\entity.py
+C:\Azeroth_Core\backend\app\database\models\source_revision.py
+C:\Azeroth_Core\backend\app\database\models\source.py
+C:\Azeroth_Core\backend\app\database\models\__pycache__\__init__.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\models\__pycache__\chunk_entity.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\models\__pycache__\document_chunk.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\models\__pycache__\entity_relation.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\models\__pycache__\entity.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\models\__pycache__\source_revision.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\models\__pycache__\source.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\__pycache__\__init__.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\__pycache__\base.cpython-312.pyc
+C:\Azeroth_Core\backend\app\database\__pycache__\connection.cpython-312.pyc
+
+=== app\auth ===
+C:\Azeroth_Core\backend\app\auth\dependencies.py
+C:\Azeroth_Core\backend\app\auth\repository.py
+C:\Azeroth_Core\backend\app\auth\routes.py
+C:\Azeroth_Core\backend\app\auth\schemas.py
+C:\Azeroth_Core\backend\app\auth\service.py
+C:\Azeroth_Core\backend\app\auth\__pycache__\dependencies.cpython-312.pyc
+C:\Azeroth_Core\backend\app\auth\__pycache__\repository.cpython-312.pyc
+C:\Azeroth_Core\backend\app\auth\__pycache__\routes.cpython-312.pyc
+C:\Azeroth_Core\backend\app\auth\__pycache__\schemas.cpython-312.pyc
+C:\Azeroth_Core\backend\app\auth\__pycache__\service.cpython-312.pyc
+
+=== CONTEÚDO DOS ARQUIVOS ===
+
+
+========== app\core\config.py ==========
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    DATABASE_URL: str
+    TEST_DATABASE_URL: str | None = None
+
+    USE_TEST_DATABASE: bool = False
+
+    OPENAI_API_KEY: str
+
+    EMBEDDING_MODEL: str = "text-embedding-3-small"
+    LLM_MODEL: str = "gpt-4o-mini"
+
+    WIKI_API_URL: str = "https://warcraft.wiki.gg/api.php"
+
+    WIKI_CONNECT_TIMEOUT: float = 10.0
+    WIKI_TIMEOUT: float = 30.0
+    WIKI_WRITE_TIMEOUT: float = 10.0
+    WIKI_POOL_TIMEOUT: float = 10.0
+
+    WIKI_USER_AGENT: str = "AzerothCore/1.0"
+
+    WIKI_MAX_RETRIES: int = 3
+    WIKI_RETRY_BASE_DELAY: float = 2.0
+    WIKI_RETRY_MAX_DELAY: float = 30.0
+    
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    
+    RESEARCH_POLL_INTERVAL: float = 5.0
+    RESEARCH_PROCESSING_TIMEOUT: int = 600
+    RESEARCH_MAX_ATTEMPTS: int = 3
+    RESEARCH_MIN_SIMILARITY: float = 0.40
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
+
+settings = Settings()
+
+
+========== app\database\base.py ==========
+from sqlalchemy.orm import DeclarativeBase
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+========== app\database\connection.py ==========
+from sqlalchemy import create_engine, text
+from sqlalchemy.orm import sessionmaker
+
+from app.core.config import settings
+
+
+if settings.USE_TEST_DATABASE:
+    if not settings.TEST_DATABASE_URL:
+        raise ValueError(
+            "TEST_DATABASE_URL is required when USE_TEST_DATABASE is enabled."
+        )
+
+    database_url = settings.TEST_DATABASE_URL
+else:
+    database_url = settings.DATABASE_URL
+
+
+engine = create_engine(
+    database_url,
+    pool_pre_ping=True,
+)
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+)
+
+
+def get_db():
+    db = SessionLocal()
+
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def test_connection():
+    with engine.connect() as connection:
+        result = connection.execute(
+            text("SELECT version()")
+        )
+        return result.scalar()
+
+
+========== app\auth\dependencies.py ==========
+
+import jwt
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from app.auth.repository import AuthRepository
+from app.core.security import decode_access_token
+from app.database.connection import get_db
+from app.users.user import User
+
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    db: Session = Depends(get_db),
+) -> User:
+    """Retrieve the authenticated user from a JWT access token."""
+
+    unauthorized_exception = HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Invalid or expired authentication credentials.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+    if credentials is None:
+        raise unauthorized_exception
+
+    try:
+        payload = decode_access_token(credentials.credentials)
+        subject = payload.get("sub")
+
+        if not isinstance(subject, str):
+            raise unauthorized_exception
+
+        user_id = int(subject)
+
+        if user_id <= 0 or str(user_id) != subject:
+            raise unauthorized_exception
+
+    except (jwt.InvalidTokenError, ValueError):
+        raise unauthorized_exception from None
+
+    repository = AuthRepository(db)
+    user = repository.get_by_id(user_id)
+
+    if user is None:
+        raise unauthorized_exception
+
+    return user
+
+
+========== app\auth\repository.py ==========
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.users.user import User
+
+
+class AuthRepository:
+    def __init__(self, db: Session):
+        self.db = db
+
+    def get_by_email(self, email: str) -> User | None:
+        statement = select(User).where(User.email == email)
+
+        return self.db.scalar(statement)
+
+    def get_by_id(self, user_id: int) -> User | None:
+        statement = select(User).where(User.id == user_id)
+
+        return self.db.scalar(statement)
+
+    def create(
+        self,
+        *,
+        email: str,
+        password_hash: str,
+        name: str | None = None,
+    ) -> User:
+        user = User(
+            email=email,
+            password_hash=password_hash,
+            name=name,
+        )
+
+        self.db.add(user)
+        self.db.flush()
+        self.db.refresh(user)
+
+        return user
+
+
+========== app\auth\service.py ==========
+
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.auth.repository import AuthRepository
+from app.auth.schemas import TokenResponse, UserLogin, UserRegister
+from app.core.security import (
+    create_access_token,
+    hash_password,
+    verify_password,
+)
+from app.users.user import User
+
+
+class UserAlreadyExistsError(Exception):
+    """Raised when an email is already registered."""
+
+
+class InvalidCredentialsError(Exception):
+    """Raised when login credentials are invalid."""
+
+
+class AuthService:
+    def __init__(self, db: Session):
+        self.db = db
+        self.repository = AuthRepository(db)
+
+    def register(self, data: UserRegister) -> User:
+        email = str(data.email).strip().lower()
+
+        if self.repository.get_by_email(email) is not None:
+            raise UserAlreadyExistsError("Email already registered.")
+
+        hashed_password = hash_password(data.password)
+
+        try:
+            user = self.repository.create(
+                email=email,
+                password_hash=hashed_password,
+                name=data.name,
+            )
+
+            self.db.commit()
+            self.db.refresh(user)
+
+            return user
+
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise UserAlreadyExistsError(
+                "Email already registered."
+            ) from exc
+
+        except Exception:
+            self.db.rollback()
+            raise
+
+    def login(self, data: UserLogin) -> TokenResponse:
+        email = str(data.email).strip().lower()
+
+        user = self.repository.get_by_email(email)
+
+        if user is None:
+            raise InvalidCredentialsError("Invalid email or password.")
+
+        if not verify_password(data.password, user.password_hash):
+            raise InvalidCredentialsError("Invalid email or password.")
+
+        access_token = create_access_token(
+            subject=str(user.id),
+        )
+
+        return TokenResponse(
+            access_token=access_token,
+        )
+
+
+========== app\auth\routes.py ==========
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.auth.schemas import (
+    TokenResponse,
+    UserRegister,
+    UserLogin,
+    UserResponse,
+)
+from app.auth.service import (
+    AuthService,
+    InvalidCredentialsError,
+    UserAlreadyExistsError,
+)
+from app.database.connection import get_db
+
+from app.auth.dependencies import get_current_user
+from app.users.user import User
+
+
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"],
+)
+
+
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register(
+    data: UserRegister,
+    db: Session = Depends(get_db),
+):
+    service = AuthService(db)
+
+    try:
+        user = service.register(data)
+        return user
+
+    except UserAlreadyExistsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
+
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+)
+def login(
+    data: UserLogin,
+    db: Session = Depends(get_db),
+):
+    service = AuthService(db)
+
+    try:
+        return service.login(data)
+
+    except InvalidCredentialsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+        
+@router.get("/me", response_model=UserResponse)
+def get_me(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user
+
+=== MIGRATIONS EXISTENTES ===

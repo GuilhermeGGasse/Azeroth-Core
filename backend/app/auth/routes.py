@@ -15,6 +15,9 @@ from app.auth.service import (
 )
 from app.database.connection import get_db
 
+from app.auth.dependencies import get_current_user
+from app.users.user import User
+
 
 router = APIRouter(
     prefix="/auth",
@@ -63,3 +66,9 @@ def login(
             detail=str(exc),
             headers={"WWW-Authenticate": "Bearer"},
         ) from exc
+        
+@router.get("/me", response_model=UserResponse)
+def get_me(
+    current_user: User = Depends(get_current_user),
+):
+    return current_user

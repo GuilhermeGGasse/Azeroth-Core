@@ -13,6 +13,8 @@ from app.domains.ideas.idea import Idea
 from app.domains.screenplays.screenplay import Screenplay
 from app.domains.voice.voice import VoiceGeneration
 
+from app.auth.auth_session import AuthSession
+
 
 __all__ = [
     "Source",
@@ -22,6 +24,7 @@ __all__ = [
     "EntityRelation",
     "ChunkEntity",
     "User",
+    "AuthSession",
     "Project",
     "Research",
     "Idea",
