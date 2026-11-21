@@ -6,6 +6,9 @@ from pwdlib import PasswordHash
 
 from app.core.config import settings
 
+import hashlib
+import secrets
+
 
 password_hash = PasswordHash.recommended()
 
@@ -25,6 +28,7 @@ def verify_password(
 
 def create_access_token(
     subject: str,
+    session_id: str,
     expires_delta: timedelta | None = None,
 ) -> str:
     """Create a signed JWT access token."""
@@ -40,6 +44,7 @@ def create_access_token(
         "sub": subject,
         "iat": now,
         "exp": expire,
+        "sid": session_id,
     }
 
     return jwt.encode(
@@ -56,3 +61,12 @@ def decode_access_token(token: str) -> dict:
         settings.JWT_SECRET_KEY,
         algorithms=[settings.JWT_ALGORITHM],
     )
+
+def create_refresh_token() -> str:
+    """Generate a cryptographically secure refresh token."""
+    return secrets.token_urlsafe(64)
+
+
+def hash_refresh_token(token: str) -> str:
+    """Generate a SHA-256 hash of a refresh token."""
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

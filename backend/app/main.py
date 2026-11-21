@@ -53,8 +53,9 @@ app = FastAPI(
 )
 
 origins = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    origin.strip().rstrip("/")
+    for origin in settings.FRONTEND_ORIGINS.split(",")
+    if origin.strip()
 ]
 
 app.add_middleware(

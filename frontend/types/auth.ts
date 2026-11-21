@@ -20,3 +20,10 @@ export interface LoginResponse {
   access_token: string;
   token_type: string;
 }
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  name: string | null;
+  created_at: string;
+}

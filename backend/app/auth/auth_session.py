@@ -17,6 +17,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database.base import Base
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.auth.auth_session_token import AuthSessionToken
+
 
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
@@ -32,12 +37,6 @@ class AuthSession(Base):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
-    )
-
-    refresh_token_hash: Mapped[str] = mapped_column(
-        String(64),
-        nullable=False,
-        unique=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(
@@ -73,4 +72,9 @@ class AuthSession(Base):
     )
     user: Mapped["User"] = relationship(
         back_populates="auth_sessions",
+    )
+    tokens: Mapped[list["AuthSessionToken"]] = relationship(
+        back_populates="session",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
     )

@@ -1,5 +1,5 @@
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import jwt
 import pytest
@@ -10,8 +10,13 @@ from sqlalchemy.orm import Session
 
 from app.auth.dependencies import get_current_user
 from app.auth.repository import AuthRepository
+from app.auth.session_repository import SessionRepository
 from app.core.config import settings
-from app.core.security import create_access_token, hash_password
+from app.core.security import (
+    create_access_token,
+    hash_password,
+    hash_refresh_token,
+)
 from app.database.connection import get_db
 from app.users.user import User
 
@@ -58,9 +63,33 @@ def test_user(db_session: Session) -> User:
     return user
 
 
+@pytest.fixture
+def test_session(db_session: Session, test_user: User):
+    repository = SessionRepository(db_session)
+
+    auth_session = repository.create(
+        user_id=test_user.id,
+        token_hash=hash_refresh_token("test-refresh-token"),
+        expires_at=datetime.now(timezone.utc) + timedelta(days=7),
+    )
+
+    db_session.commit()
+    db_session.refresh(auth_session)
+
+    return auth_session
+
+
 class TestGetCurrentUser:
-    def test_returns_user_with_valid_token(self, client, test_user):
-        token = create_access_token(subject=str(test_user.id))
+    def test_returns_user_with_valid_token(
+        self,
+        client,
+        test_user,
+        test_session,
+    ):
+        token = create_access_token(
+            subject=str(test_user.id),
+            session_id=str(test_session.id),
+        )
 
         response = client.get(
             "/protected",
@@ -76,9 +105,15 @@ class TestGetCurrentUser:
 
         assert response.status_code == 401
 
-    def test_rejects_expired_token(self, client, test_user):
+    def test_rejects_expired_token(
+        self,
+        client,
+        test_user,
+        test_session,
+    ):
         token = create_access_token(
             subject=str(test_user.id),
+            session_id=str(test_session.id),
             expires_delta=timedelta(seconds=-1),
         )
 
@@ -101,10 +136,12 @@ class TestGetCurrentUser:
         self,
         client,
         test_user,
+        test_session,
     ):
         token = jwt.encode(
             {
                 "sub": str(test_user.id),
+                "sid": str(test_session.id),
                 "exp": 9999999999,
             },
             "wrong-secret-key-that-is-at-least-32-bytes",
@@ -118,8 +155,15 @@ class TestGetCurrentUser:
 
         assert response.status_code == 401
 
-    def test_rejects_token_without_subject(self, client):
-        token = create_access_token(subject="")
+    def test_rejects_token_without_subject(
+        self,
+        client,
+        test_session,
+    ):
+        token = create_access_token(
+            subject="",
+            session_id=str(test_session.id),
+        )
 
         response = client.get(
             "/protected",
@@ -128,8 +172,15 @@ class TestGetCurrentUser:
 
         assert response.status_code == 401
 
-    def test_rejects_nonexistent_user(self, client):
-        token = create_access_token(subject="999999999")
+    def test_rejects_token_with_user_id_not_matching_session(
+        self,
+        client,
+        test_session,
+    ):
+        token = create_access_token(
+            subject="999999999",
+            session_id=str(test_session.id),
+        )
 
         response = client.get(
             "/protected",
@@ -138,8 +189,15 @@ class TestGetCurrentUser:
 
         assert response.status_code == 401
 
-    def test_rejects_non_numeric_subject(self, client):
-        token = create_access_token(subject="invalid-user-id")
+    def test_rejects_non_numeric_subject(
+        self,
+        client,
+        test_session,
+    ):
+        token = create_access_token(
+            subject="invalid-user-id",
+            session_id=str(test_session.id),
+        )
 
         response = client.get(
             "/protected",

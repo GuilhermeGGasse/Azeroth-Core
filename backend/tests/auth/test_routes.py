@@ -1,28 +1,27 @@
-
-import pytest
-
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
-
-from app.auth.routes import router
-from app.database.connection import get_db
+from app.auth.session_repository import SessionRepository
+from app.core.config import settings
+from app.core.security import hash_refresh_token
 
 
-@pytest.fixture
-def app():
-    application = FastAPI()
-    application.include_router(router)
+def get_allowed_origin():
+    return settings.FRONTEND_ORIGINS.split(",")[0].strip().rstrip("/")
 
-    return application
+def login_client(client, email="session@example.com"):
+    client.post(
+        "/auth/register",
+        json={
+            "email": email,
+            "password": "StrongPassword123!",
+        },
+    )
 
-
-@pytest.fixture
-def client(app, db_session):
-    app.dependency_overrides[get_db] = lambda: db_session
-
-    yield TestClient(app)
-
-    app.dependency_overrides.clear()
+    return client.post(
+        "/auth/login",
+        json={
+            "email": email,
+            "password": "StrongPassword123!",
+        },
+    )
 
 
 class TestRegisterRoute:
@@ -186,3 +185,124 @@ class TestLoginRoute:
         )
 
         assert response.status_code == 422
+
+
+class TestRefreshRoute:
+    def test_refresh_returns_new_access_token(self, client):
+        login_response = login_client(client)
+
+        assert login_response.status_code == 200
+
+        old_refresh_token = login_response.cookies.get(
+            "refresh_token"
+        )
+
+        response = client.post(
+            "/auth/refresh",
+            headers={"Origin": get_allowed_origin()},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["access_token"]
+        assert response.json()["token_type"] == "bearer"
+        assert "refresh_token" not in response.json()
+
+        new_refresh_token = response.cookies.get(
+            "refresh_token"
+        )
+
+        assert new_refresh_token
+        assert new_refresh_token != old_refresh_token
+
+    def test_refresh_rejects_missing_cookie(self, client):
+        response = client.post(
+            "/auth/refresh",
+            headers={"Origin": get_allowed_origin()},
+        )
+
+        assert response.status_code == 401
+
+    def test_refresh_rejects_invalid_token(self, client):
+        client.cookies.set(
+            "refresh_token",
+            "invalid-refresh-token",
+            path="/auth",
+        )
+
+        response = client.post(
+            "/auth/refresh",
+            headers={"Origin": get_allowed_origin()},
+        )
+
+        assert response.status_code == 401
+
+    def test_refresh_rejects_invalid_origin(self, client):
+        response = client.post(
+            "/auth/refresh",
+            headers={"Origin": "https://malicious.example"},
+        )
+
+        assert response.status_code == 403
+
+
+class TestLogoutRoute:
+    def test_logout_revokes_session(self, client, db_session):
+        login_response = login_client(client)
+
+        refresh_token = login_response.cookies.get(
+            "refresh_token"
+        )
+
+        repository = SessionRepository(db_session)
+
+        stored_token = repository.get_token_by_hash(
+            hash_refresh_token(refresh_token)
+        )
+
+        session_id = stored_token.session_id
+
+        response = client.post(
+            "/auth/logout",
+            headers={"Origin": get_allowed_origin()},
+        )
+
+        assert response.status_code == 204
+
+        db_session.expire_all()
+
+        session = repository.get_by_id(session_id)
+
+        assert session.revoked_at is not None
+
+    def test_logout_clears_refresh_cookie(self, client):
+        login_response = login_client(client)
+
+        assert login_response.cookies.get("refresh_token")
+
+        response = client.post(
+            "/auth/logout",
+            headers={"Origin": get_allowed_origin()},
+        )
+
+        assert response.status_code == 204
+
+        set_cookie = response.headers.get("set-cookie", "")
+
+        assert "refresh_token=" in set_cookie
+        assert "Max-Age=0" in set_cookie
+
+    def test_logout_without_cookie(self, client):
+        response = client.post(
+            "/auth/logout",
+            headers={"Origin": get_allowed_origin()},
+        )
+
+        assert response.status_code == 204
+
+    def test_logout_rejects_invalid_origin(self, client):
+        response = client.post(
+            "/auth/logout",
+            headers={"Origin": "https://malicious.example"},
+        )
+
+        assert response.status_code == 403

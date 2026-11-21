@@ -6,6 +6,7 @@ import type {
   RegisterResponse,
   LoginRequest,
   LoginResponse,
+  AuthUser,
 } from "@/types/auth";
 
 export const authService = {
@@ -31,5 +32,10 @@ export const authService = {
 
   logout(): void {
     removeAuthToken();
+  },
+
+  async getCurrentUser(): Promise<AuthUser> {
+    const response = await api.get<AuthUser>("/auth/me");
+    return response.data;
   },
 };

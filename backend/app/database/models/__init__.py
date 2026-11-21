@@ -14,6 +14,7 @@ from app.domains.screenplays.screenplay import Screenplay
 from app.domains.voice.voice import VoiceGeneration
 
 from app.auth.auth_session import AuthSession
+from app.auth.auth_session_token import AuthSessionToken
 
 
 __all__ = [
@@ -30,4 +31,5 @@ __all__ = [
     "Idea",
     "Screenplay",
     "VoiceGeneration",
+    "AuthSessionToken",
 ]

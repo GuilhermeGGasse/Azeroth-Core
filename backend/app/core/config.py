@@ -25,11 +25,18 @@ class Settings(BaseSettings):
     WIKI_MAX_RETRIES: int = 3
     WIKI_RETRY_BASE_DELAY: float = 2.0
     WIKI_RETRY_MAX_DELAY: float = 30.0
-    
+
+    # Authentication
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
-    
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+
+    # Cookie and CORS configuration
+    FRONTEND_ORIGINS: str = "http://localhost:3000"
+    COOKIE_SECURE: bool = False
+    COOKIE_SAMESITE: str = "lax"
+
     RESEARCH_POLL_INTERVAL: float = 5.0
     RESEARCH_PROCESSING_TIMEOUT: int = 600
     RESEARCH_MAX_ATTEMPTS: int = 3

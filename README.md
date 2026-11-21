@@ -1,8 +1,8 @@
 # Azeroth Core
 ## Documentação técnica — Estado atual do projeto
 
-**Data:** 7 de novembro de 2026  
-**Status:** Infraestrutura e modelagem inicial concluídas. Próxima etapa: implementação da ingestão de conteúdo.
+**Data:** 14 de novembro de 2026  
+**Status:** Infraestrutura, modelagem e módulo de ingestão da Warcraft Wiki implementados e validados. Próxima etapa: orquestração e RAG.
 
 ---
 
@@ -50,7 +50,7 @@ O objetivo não é apenas criar um chatbot que consulte páginas da wiki, mas es
 ## 3. Estrutura atual do projeto
 
 ```text
-C:\Azeroth_Core
+C:\\Azeroth_Core
 │
 ├── docker-compose.yml
 │
@@ -63,13 +63,14 @@ C:\Azeroth_Core
     │   │   ├── base.py
     │   │   ├── connection.py
     │   │   └── models
-    │   │       ├── __init__.py
-    │   │       ├── source.py
-    │   │       ├── document_chunk.py
-    │   │       ├── entity.py
-    │   │       ├── entity_relation.py
-    │   │       └── chunk_entity.py
     │   ├── ingestion
+    │   │   ├── batch
+    │   │   ├── category
+    │   │   ├── collectors
+    │   │   ├── discovery
+    │   │   ├── repositories
+    │   │   ├── wiki_ingestion_service.py
+    │   │   └── pipeline.py
     │   ├── rag
     │   ├── entities
     │   └── main.py
@@ -77,17 +78,16 @@ C:\Azeroth_Core
     ├── migrations
     │   ├── env.py
     │   └── versions
-    │       └── 46b7c6f44d22_baseline_existing_schema.py
-    │
+    ├── scripts
+    │   ├── ingest_wiki_page.py
+    │   └── ingest_wiki_category.py
     ├── tests
+    │   └── ingestion
     ├── requirements.txt
-    ├── .env
-    ├── .venv
-    ├── test_connection.py
-    └── test_models.py
+    └── pytest.ini
 ```
 
-Os diretórios `api`, `ingestion`, `rag` e `entities` já estão previstos na arquitetura, mas ainda não possuem suas implementações funcionais completas.
+A estrutura de ingestão está implementada e organizada por responsabilidades. Os diretórios `rag`, `entities` e `api` permanecem como áreas previstas para as próximas etapas de desenvolvimento.
 
 ## 4. Ambiente e infraestrutura
 
@@ -203,7 +203,7 @@ def test_connection():
 
 ## 6. Modelagem do banco de dados
 
-O schema inicial possui cinco tabelas.
+O schema inicial foi ampliado para incluir o controle de revisões das fontes. Atualmente, o modelo de persistência contempla `sources`, `source_revisions`, `document_chunks`, `entities`, `entity_relations` e `chunk_entities`.
 
 ### 6.1 `sources`
 
@@ -363,27 +363,86 @@ Essa estrutura permite relacionar o conhecimento documental ao conhecimento estr
 
 Um fragmento pode mencionar várias entidades. Uma entidade pode aparecer em diversos fragmentos. As entidades também podem possuir relacionamentos fundamentados em fragmentos documentais.
 
-## 8. Estratégia de ingestão
+## 8. Módulo de ingestão
 
-A ingestão será implementada separadamente da API principal.
+O módulo de ingestão da Warcraft Wiki está implementado. A comunicação com a fonte é realizada pela API MediaWiki:
 
-A fonte inicial será a Warcraft Wiki.
+```text
+https://warcraft.wiki.gg/api.php
+```
 
-O processamento deverá contemplar:
+O fluxo foi dividido em componentes com responsabilidades específicas.
 
-1. Descoberta e coleta de páginas.
-2. Extração do conteúdo HTML.
-3. Parsing e preservação da estrutura documental.
-4. Identificação de títulos, headings, seções, tabelas e referências.
-5. Normalização do conteúdo.
-6. Chunking.
-7. Geração de embeddings.
-8. Persistência no PostgreSQL.
-9. Extração e associação de entidades.
+### 8.1 Coleta e descoberta
 
-**Diretriz importante:** não armazenar apenas texto bruto. A hierarquia das seções, as referências e o contexto original devem ser preservados sempre que possível.
+- `WikiClient`: cliente assíncrono baseado em `httpx`, responsável pelas requisições à API MediaWiki, paginação, timeouts e retentativas.
+- `PageCollector`: coleta dados de páginas e revisões, incluindo a possibilidade de recuperar uma revisão específica.
+- `CategoryCollector`: percorre categorias e subcategorias por busca em largura (BFS), com paginação e deduplicação de páginas.
+- A descoberta exclui arquivos e considera páginas e subcategorias.
 
-Também será necessário controlar alterações nas fontes, utilizando identificadores e hashes para evitar reprocessamentos desnecessários.
+### 8.2 Processamento de uma página
+
+`WikiIngestionService` coordena o processamento individual:
+
+1. Resolve o identificador da página a partir de um título ou URL suportada.
+2. Obtém os metadados da página e identifica a revisão.
+3. Recupera o conteúdo da revisão específica.
+4. Calcula o hash do conteúdo para identificar alterações.
+5. Persiste a fonte e os dados da revisão.
+6. Processa o Wikitext e encaminha o conteúdo ao pipeline de ingestão quando necessário.
+
+O controle de revisão e hash permite evitar o reprocessamento de conteúdo que já foi ingerido sem alterações.
+
+### 8.3 Pipeline e persistência
+
+O `IngestionPipeline` coordena as etapas de parsing, chunking, geração de embeddings e persistência dos fragmentos.
+
+Os embeddings são gerados com `text-embedding-3-small`, com dimensão de 1536, e armazenados em `document_chunks` por meio do pgvector.
+
+Os repositórios isolam as operações de persistência das fontes, revisões e chunks.
+
+### 8.4 Ingestão em lote e por categoria
+
+Foram implementados dois serviços adicionais:
+
+- `BatchIngestionService`: processa uma sequência de páginas, remove identificadores duplicados, cria uma sessão/transação por página e registra falhas individualmente sem interromper o lote inteiro.
+- `CategoryIngestionService`: combina a descoberta recursiva de uma categoria com o processamento em lote das páginas encontradas.
+
+A concorrência é configurável e possui valor padrão conservador. O cliente da Wiki pode ser compartilhado entre as tarefas do lote.
+
+### 8.5 Execução por linha de comando
+
+Foram criados dois scripts:
+
+- `scripts/ingest_wiki_page.py`: ingestão de uma página individual.
+- `scripts/ingest_wiki_category.py`: ingestão de uma categoria e suas subcategorias.
+
+Os scripts permitem selecionar explicitamente o banco de dados de destino. O modo de teste é o padrão; a execução em produção exige seleção explícita. No modo de teste, o nome do banco é validado para terminar em `_test`, reduzindo o risco de executar testes ou experimentos contra o banco de produção.
+
+### 8.6 Logs e acompanhamento
+
+O processo registra:
+
+- Requisições HTTP e respostas da Wiki e da API de embeddings.
+- Retentativas de requisições com o motivo e o tempo de espera.
+- Categorias visitadas e páginas descobertas durante a exploração.
+- Progresso do lote, com total concluído, identificador da página e status `SUCCESS` ou `FAILED`.
+
+Essa instrumentação permite acompanhar a execução de lotes longos pelo terminal.
+
+### 8.7 Validação com dados reais
+
+A ingestão real da categoria `Priest_abilities` foi concluída com o seguinte resultado:
+
+| Indicador | Resultado |
+|---|---:|
+| Páginas descobertas | 426 |
+| Páginas processadas | 426 |
+| Sucessos | 426 |
+| Falhas | 0 |
+| Taxa de sucesso | 100% |
+
+O resultado confirma a execução integrada da descoberta recursiva, coleta, processamento em lote e persistência para essa categoria.
 
 ## 9. Diretrizes para o conhecimento de Warcraft
 
@@ -417,7 +476,7 @@ target_metadata = Base.metadata
 
 ### Baseline inicial
 
-Como as cinco tabelas foram criadas manualmente antes da configuração do histórico de migrações, foi criada uma revisão inicial vazia:
+Como as tabelas iniciais foram criadas manualmente antes da configuração do histórico de migrações, foi criada uma revisão inicial vazia:
 
 `46b7c6f44d22_baseline_existing_schema.py`
 
@@ -479,69 +538,66 @@ O ambiente virtual utiliza Python 3.12.
 
 ### Concluído
 
-- [x] Definição da arquitetura inicial.
-- [x] Definição da stack tecnológica.
-- [x] Criação da estrutura inicial de diretórios.
-- [x] Configuração do ambiente virtual Python.
-- [x] Instalação das dependências.
-- [x] Configuração do Docker Compose.
-- [x] Inicialização do PostgreSQL 17 com pgvector.
+- [x] Definição da arquitetura inicial e da stack tecnológica.
+- [x] Configuração do ambiente Python 3.12 e das dependências.
+- [x] Configuração do Docker Compose e do PostgreSQL 17 com pgvector.
 - [x] Instalação das extensões `vector` e `pgcrypto`.
-- [x] Criação das cinco tabelas iniciais.
-- [x] Criação dos índices e restrições.
-- [x] Configuração do SQLAlchemy.
-- [x] Criação dos cinco modelos ORM.
-- [x] Validação do registro dos cinco modelos em `Base.metadata`.
-- [x] Validação da conexão com o PostgreSQL.
-- [x] Configuração do Alembic.
-- [x] Alinhamento dos modelos com o schema real.
-- [x] Validação com `alembic check`.
-- [x] Criação e registro do baseline inicial.
+- [x] Criação dos modelos SQLAlchemy e configuração do banco.
+- [x] Configuração do Alembic e registro do baseline inicial.
+- [x] Implementação do cliente assíncrono para a API MediaWiki.
+- [x] Implementação da coleta de páginas e revisões.
+- [x] Implementação da descoberta recursiva de categorias e subcategorias.
+- [x] Implementação do processamento individual de páginas.
+- [x] Implementação do controle de revisões e hashing para evitar reprocessamento desnecessário.
+- [x] Implementação do pipeline de parsing, chunking, embeddings e persistência.
+- [x] Implementação dos repositórios de fontes, revisões e chunks.
+- [x] Implementação do processamento em lote com isolamento transacional por página.
+- [x] Implementação da ingestão por categoria.
+- [x] Criação dos scripts CLI para ingestão individual e por categoria.
+- [x] Proteção para evitar que a execução de teste utilize acidentalmente o banco de produção.
+- [x] Instrumentação de logs para retentativas, descoberta e progresso do processamento.
+- [x] Validação real de `Priest_abilities`: 426 páginas processadas, 426 sucessos e nenhuma falha.
+- [x] Execução da suíte completa: 491 testes aprovados.
 
-### Próximas etapas
+### Próxima etapa — Orquestração e RAG
 
-**Prioridade imediata — Ingestão**
+- [ ] Definir a arquitetura interna do módulo `app/rag`.
+- [ ] Implementar recuperação vetorial a partir dos chunks persistidos.
+- [ ] Definir critérios de relevância e seleção de contexto.
+- [ ] Implementar construção de contexto e prompts com fundamentação nas fontes recuperadas.
+- [ ] Implementar geração de respostas e integração com o modelo de linguagem.
+- [ ] Criar testes unitários e de integração para o fluxo de retrieval e geração.
+- [ ] Avaliar busca híbrida e reranking em etapas posteriores.
 
-- [ ] Definir a estratégia de descoberta de páginas.
-- [ ] Implementar o coletor HTTP.
-- [ ] Implementar o parser HTML.
-- [ ] Preservar a estrutura documental.
-- [ ] Implementar normalização e hashing.
-- [ ] Implementar chunking.
-- [ ] Persistir fontes e fragmentos.
-- [ ] Implementar geração e armazenamento de embeddings.
+### Etapas posteriores
 
-**Etapas posteriores**
-
-- [ ] Implementar extração de entidades.
+- [ ] Implementar extração de entidades a partir do conteúdo ingerido.
 - [ ] Implementar normalização e resolução de entidades.
-- [ ] Criar relacionamentos entre entidades.
-- [ ] Implementar retrieval vetorial.
-- [ ] Avaliar busca híbrida.
-- [ ] Implementar construção de contexto e prompts.
+- [ ] Criar relacionamentos entre entidades e associá-los às fontes documentais.
 - [ ] Desenvolver a API FastAPI.
 - [ ] Desenvolver a interface Next.js.
-- [ ] Implementar testes unitários e de integração.
+- [ ] Avaliar mecanismos de atualização incremental e ampliação da cobertura de fontes.
 
 ## 13. Orientações para continuidade
 
-O próximo desenvolvimento deve começar pelo módulo:
+A próxima frente de desenvolvimento é o módulo:
 
 ```text
-backend/app/ingestion/
+backend/app/rag/
 ```
 
-A primeira etapa será definir sua organização interna e implementar a coleta de páginas da Warcraft Wiki.
+A ingestão já fornece a base documental e vetorial necessária para iniciar a implementação do retrieval e da orquestração. O desenvolvimento do RAG deve permanecer separado dos serviços de coleta e ingestão.
 
-Recomendações para a continuidade:
+Diretrizes para a continuidade:
 
-1. Trabalhar em etapas pequenas e validar cada implementação.
-2. Preservar as decisões arquiteturais já estabelecidas.
-3. Não recriar tabelas ou apagar dados do banco existente.
-4. Registrar alterações de schema por meio do Alembic.
-5. Não misturar ingestão, extração de entidades e RAG em um único módulo.
-6. Priorizar qualidade, rastreabilidade e integridade do conhecimento.
+1. Trabalhar em etapas pequenas e validar cada implementação com testes.
+2. Preservar a proveniência das informações recuperadas.
+3. Não misturar coleta, persistência, retrieval e geração em um único componente.
+4. Manter a construção de contexto e prompts sob controle explícito da aplicação.
+5. Não recriar tabelas nem apagar dados existentes.
+6. Registrar alterações de schema por meio de migrações incrementais do Alembic.
+7. Priorizar respostas fundamentadas no conteúdo recuperado e permitir identificar as fontes utilizadas.
 
 ---
 
-**Estado de referência:** em 7 de novembro de 2026, a infraestrutura, o banco de dados, os modelos ORM e o baseline do Alembic estão configurados e validados. O desenvolvimento funcional da ingestão ainda não foi iniciado.
+**Estado de referência:** em 14 de novembro de 2026, a infraestrutura, o schema inicial, o módulo de ingestão da Warcraft Wiki e seus testes estão implementados e validados. A ingestão real da categoria `Priest_abilities` processou 426 páginas sem falhas. A próxima etapa de desenvolvimento é a orquestração/RAG.
