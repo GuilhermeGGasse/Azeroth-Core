@@ -30,6 +30,8 @@ interface IdeaSectionProps {
   projectId: number;
 }
 
+import { getApiErrorMessage } from "@/services/api";
+
 const statusConfig: Record<
   IdeaStatus,
   { label: string; className: string }
@@ -64,23 +66,37 @@ export default function IdeaSection({ projectId }: IdeaSectionProps) {
   const [error, setError] = useState<string | null>(null);
 
 
+
   const loadData = useCallback(
     async (isActive: () => boolean = () => true) => {
-      try {
-        setError(null);
+      setError(null);
 
-        const [ideasData, researchesData] = await Promise.all([
+      try {
+        const [ideasResult, researchesResult] = await Promise.allSettled([
           ideaService.getByProject({ project_id: projectId }),
           researchService.getByProject({ project_id: projectId }),
         ]);
 
-        if (isActive()) {
-          setIdeas(ideasData);
-          setResearches(researchesData);
+        if (!isActive()) return;
+
+        const errors: string[] = [];
+
+        if (ideasResult.status === "fulfilled") {
+          setIdeas(ideasResult.value);
+        } else {
+          setIdeas([]);
+          errors.push("Não foi possível carregar as ideias do projeto.");
         }
-      } catch {
-        if (isActive()) {
-          setError("Não foi possível carregar as ideias do projeto.");
+
+        if (researchesResult.status === "fulfilled") {
+          setResearches(researchesResult.value);
+        } else {
+          setResearches([]);
+          errors.push("Não foi possível carregar as pesquisas de referência.");
+        }
+
+        if (errors.length > 0) {
+          setError(errors.join(" "));
         }
       } finally {
         if (isActive()) {
@@ -90,6 +106,7 @@ export default function IdeaSection({ projectId }: IdeaSectionProps) {
     },
     [projectId]
   );
+
 
   useEffect(() => {
     let active = true;
@@ -123,8 +140,13 @@ export default function IdeaSection({ projectId }: IdeaSectionProps) {
       setIdeas((current) => [idea, ...current]);
       setGenerationPrompt("");
       setSelectedResearchId("");
-    } catch {
-      setError("Não foi possível gerar uma nova ideia.");
+    } catch (error) {
+      setError(
+        getApiErrorMessage(
+          error,
+          "Não foi possível gerar uma nova ideia."
+        )
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -148,8 +170,13 @@ export default function IdeaSection({ projectId }: IdeaSectionProps) {
           idea.id === ideaId ? updatedIdea : idea
         )
       );
-    } catch {
-      setError("Não foi possível atualizar o status da ideia.");
+    } catch (error) {
+      setError(
+        getApiErrorMessage(
+          error,
+          "Não foi possível atualizar o status da ideia."
+        )
+      );
     } finally {
       setUpdatingId(null);
     }
@@ -175,8 +202,13 @@ export default function IdeaSection({ projectId }: IdeaSectionProps) {
       if (expandedId === ideaId) {
         setExpandedId(null);
       }
-    } catch {
-      setError("Não foi possível excluir a ideia.");
+    } catch (error) {
+      setError(
+        getApiErrorMessage(
+          error,
+          "Não foi possível excluir a ideia."
+        )
+      );
     } finally {
       setDeletingId(null);
     }
@@ -200,8 +232,13 @@ export default function IdeaSection({ projectId }: IdeaSectionProps) {
           item.id === idea.id ? updatedIdea : item
         )
       );
-    } catch {
-      setError("Não foi possível atualizar a duração da ideia.");
+    } catch (error) {
+      setError(
+        getApiErrorMessage(
+          error,
+          "Não foi possível atualizar a duração da ideia."
+        )
+      );
     } finally {
       setUpdatingId(null);
     }

@@ -102,3 +102,53 @@ api.interceptors.response.use(
     return api(originalRequest);
   }
 );
+
+
+export function getApiErrorMessage(
+  error: unknown,
+  fallback: string
+): string {
+  if (!axios.isAxiosError(error)) {
+    return fallback;
+  }
+
+  const data: unknown = error.response?.data;
+
+  if (data && typeof data === "object") {
+    const responseData = data as {
+      detail?: unknown;
+      message?: unknown;
+    };
+
+    if (typeof responseData.detail === "string") {
+      return responseData.detail;
+    }
+
+    if (Array.isArray(responseData.detail)) {
+      const messages = responseData.detail
+        .map((item: unknown) => {
+          if (
+            item &&
+            typeof item === "object" &&
+            "msg" in item &&
+            typeof item.msg === "string"
+          ) {
+            return item.msg;
+          }
+
+          return null;
+        })
+        .filter((message): message is string => message !== null);
+
+      if (messages.length > 0) {
+        return messages.join(" ");
+      }
+    }
+
+    if (typeof responseData.message === "string") {
+      return responseData.message;
+    }
+  }
+
+  return fallback;
+}
