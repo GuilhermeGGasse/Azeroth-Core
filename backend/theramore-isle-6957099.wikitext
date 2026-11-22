@@ -1,0 +1,437 @@
+{{Infobox town
+| name = Theramore Isle
+| ss = Theramore's Fall (image3).jpg
+| faction = Alliance
+| type = [[City-state]]<ref>''[[War Crimes]]'', chapter 1</ref>
+| leader = {{NPC||Jaina Proudmoore||Lady Jaina Proudmoore|icon=Jaina}}
+| fleader = {{NPC||Daelin Proudmoore||Grand Admiral Daelin Proudmoore|icon=Proudmoore}}{{KIA}}
+| race = {{Race|Human}}<br/> {{Race|Dwarf}}<br/> {{Race|Gnome}}<br/> {{Race|HighElf}}<br/> {{Race|NightElf}}
+| language = [[Common (language)|Common]], [[Thalassian]], [[Dwarven (language)|Dwarven]], [[Darnassian]], [[Gnomish (language)|Gnomish]]
+| faith = [[Light|Holy Light]]
+| affiliation = Nation of Theramore, [[Alliance]]
+| faffiliation = [[Kul Tiras (kingdom)|Admiralty of Kul Tiras]], [[Human Expedition]]
+| loc = Eastern [[Dustwallow Marsh]]
+| facilities = Yes
+| inn = Yes
+| mailbox = Yes
+| stables = Yes
+| anvil = Yes
+| bank = Yes
+| trainers = Yes
+| class = Yes
+| profession = Yes
+| travel = Yes
+| flightpath = Yes
+| portal = Yes
+| boat = Yes
+| status = Destroyed
+}}
+{{QuoteWiki|This devastation could have been avoided....There was a time when Theramore was a symbol of peace....Such a waste...|[[Zidormi]]}}
+
+'''Theramore Isle''', also known as '''Theramore Keep''',<ref name="Threat!"/> '''Theramore City'''<ref>[[A Blaze of Glory (WC3 Orc)]]</ref> or simply '''Theramore'''<ref>''[[The Shattering]]'', chapter 7 - ''It did not distress her unduly; living in Theramore, she was well accustomed to such damp weather.''</ref>, was a [[human]] city<ref>''[[Cycle of Hatred]]'', chapter 8 - ''“I rule Theramore, the human city on this continent.”''</ref> and port town<ref>''[[Ultimate Visual Guide]]'', pg. 60</ref> located in a rocky island east of [[Dustwallow Marsh]], as well as the capital of the eponymous [[city-state]]/[[kingdom]].<ref>''[[Tides of War]]'' pg. 228 - ''"My kingdom (...)"</ref> Before its [[Attack on Theramore Isle|destruction]], it was considered the [[Alliance]]'s most martial presence in [[Kalimdor]].<ref>''[[Tides of War]]'', chapter 6 - ''“We are the most martial Alliance presence on the continent,[...]“''</ref> Since its destruction, it is simply known as the '''Ruins of Theramore'''.<ref>''[[Ultimate Visual Guide]]'', pg. 12</ref>
+
+The [[bronze dragon]] [[Zidormi]]{{coords|56|50|Dustwallow Marsh}} allows [[adventurer]]s to see how the area appeared in the past and return to the present when asked. Dustwallow Marsh quests are still doable in the past Theramore. A [[mage]] with sufficient skill can use [[teleport]] and open [[Portal (spell)|portals]] into this city, although they will now be teleported midair over the crater where Jaina's [[mage tower]] once stood.
+
+{{OTOC|400|240}}
+
+==History==
+===Third War===
+{{WC3-section}}
+At the time of the [[Third War]], after [[Dalaran]]'s destruction by the [[Scourge]], [[Jaina Proudmoore]] took as many [[Human Expedition|survivors]] of [[Lordaeron]] she could find and sailed west to the forgotten shores of [[Kalimdor]].<ref>{{Ref WoWCV3|65}}</ref> Following the [[Burning Legion]]'s [[Battle of Mount Hyjal|defeat]] at [[Mount Hyjal]], all surviving [[human]]s, [[dwarf|dwarves]] and [[High elf|high elves]] of Jaina's expedition settled along the coast of [[Dustwallow Marsh]], where they erected the island citadel of Theramore to safeguard the ragtag remnants of the failing Alliance.<ref>[[Warcraft III: The Frozen Throne game manual|''Warcraft III: The Frozen Throne'' game manual]], [[Warcraft III: The Frozen Throne game manual#Chronicle|Chronicle]]</ref> As the [[Horde]] built its nation in [[Durotar]], Jaina and [[Warchief]] [[Thrall]] continued to communicate. Their uneasy truce developed into something more permanent, and both leaders declared that they would respect the other's territory and refrain from any acts of aggression.<ref>{{Ref WoWCV3|111}}</ref>
+
+===Invasion of Durotar===
+{{Main|Invasion of Durotar}}
+[[File:Old Hatreds - Theramore Isle - Coup Reforged.jpg|thumb|[[Daelin Proudmoore|Grand Admiral Daelin Proudmoore]] taking over Theramore Isle with the [[marine]]s of [[Kul Tiras (kingdom)|Kul Tiras]].]]
+Though both sides maintained peace, it did not last, and it was neither [[Warchief]] [[Thrall]] or [[Jaina Proudmoore]] who reignited war. At one point, [[Daelin Proudmoore|Grand Admiral Daelin Proudmoore]] led the [[Kul Tiran fleet]] on an expedition in [[Kalimdor]], in order to search for his daughter and the survivors who fled there after the [[Scourging of Lordaeron]]. After making landfall upon Kalimdor's shores, Daelin took over the Theramore-affiliated [[Northwatch Hold]] and started building a series of bases such as [[Tiragarde Keep]] and a [[Coastal Base|port settlement]]. He later took over Theramore and had control of both the sea and a defensible city.<ref>[[Old Hatreds (WC3 Orc)]]</ref> If given time to fortify his position, he would have been able to launch strikes across Kalimdor with impunity. The Horde's armies traveled to Theramore, where Thrall asked Jaina to do the impossible: let the Horde into Theramore so they could kill her father. Otherwise, Daelin Proudmoore would extinguish the Horde forevermore.<ref name="Chronicle 112">{{Ref WoWCV3|112}}</ref>
+
+Soon the gathered armies of the Horde landed upon Theramore Isle and unleashed their full fury upon the walls of the city. They met stiff resistance in the form of [[Admiral's Elite Guard|Admiral Proudmoore's elite guard]] and Theramore's powerful automated defense towers. The Kul Tiran forces defended the Citadel fiercely, fighting with an intense hatred for the Horde, and many warriors on both sides perished. Their counter-attacks overran several Horde landing sites but finally, Rexxar and his companions were able to fight their way through the heavy melee, defeating the Admiral's personal guard before engaging Daelin Proudmoore himself. The Grand Admiral was eventually slain in the epic battle with Rexxar's party, who inflicted the mortal blow.<ref name="Chronicle 112" /><ref>[[A Blaze of Glory (WC3 Orc)]]</ref>
+
+Having no quarrel with the remaining humans, the Horde later returned to [[Durotar]], leaving Jaina Proudmoore and her isle in peace.<ref>{{Ref WoWCV3|113}}</ref>
+
+===Cycle of Hatred===
+{{novel-section}}
+In time, Jaina had built and taken the role of ruler in Theramore. Some citizens came to the city to make a new life for themselves, with crime being of little rate.<ref name="CycleOfHatred1"/> The [[demon]] named [[Zmodlor]] recruited [[Margoz (human)|Margoz]] into the [[Burning Blade clan|Burning Blade]] cult, whose goal was to start a full-scale war between orcs and humans again. Margoz's job was to sow anti-orc sentiments in Theramore. His attempts to do so in the [[Demonsbane Inn and Tavern|Demonsbane]] tavern were very successful.
+
+Jaina's nation and the Horde were at peace for three years. While all was peaceful, some citizens were not satisfied. They complained about the orc lands having better wood to build ships with which they wouldn't trade for. Others even complained about them having better fishing spots and special treatment from the local neutral port: [[Ratchet]].
+
+After Jaina left for [[Durotar]] to help Thrall with the [[thunder lizard]]s, her chamberlain [[Kristoff (human)|Kristoff]] was left in charge. Under the influence of Zmodlor, he mobilized an army to attack and annihilate the [[Horde]] for good. Before another war could start, Lady Jaina Proudmoore, [[Aegwynn]], and [[Lorena]] returned to Theramore to confront Kristoff. Jaina exorcised Zmodlor's influence with a bolt of lightning, which killed Kristoff in the process.
+
+After all the commotion, Aegwynn had taken the role of adviser and replaced Kristoff.<ref>''[[Cycle of Hatred]]'', Epilogue</ref>
+
+===World of Warcraft===
+{{wow-section}}
+[[File:Theramore1.jpg|thumb|[[Jaina Proudmoore|Lady Jaina Proudmoore]]'s tower on the island.]]
+Though the people of Theramore have managed to secure a livelihood within the borders of their city, the [[Grimtotem tribe]] plotted the demise of any Theramore citizen who ventured outside the safety of the city's walls. One such victim was [[James Hyal|James "Smiling Jim" Hyal]], who constructed the [[Shady Rest Inn]] at the edge of the [[Barrens]].<ref>[[A Grim Connection]]</ref> However, Theramore lost control of the roads in the marsh when the [[Stonemaul clan|Stonemaul]] [[ogre]]s of [[Brackenwall Village]] took over<ref>[[They Call Him Smiling Jim]]</ref> and cut off from the protection of the [[Theramore Guard]], Shady Rest Inn and James Hyal's family were terminated by the Grimtotem tauren of [[Direhorn Post]].<ref>[[Confirming the Suspicion]]</ref> An [[adventurer]] later discovered this treachery and brought the Grimtotem to justice.<ref>[[Raze Direhorn Post!]]</ref>
+
+It appeared that despite Jaina's efforts, some people in Theramore continued to desire ill upon the [[Horde]].<ref name= "QTAU">[[Traitors Among Us]]</ref> They have attacked [[Balandar Brightstar]]'s ships and stolen his cargo and his first mate. [[Lieutenant Caldwell]] also displayed a hatred for Horde and executed [[Paval Reethe]] for alleged involvement with the Horde. [[Gavis Greyshield]], a former lieutenant of the Theramore militia, believed it was wrong of them to turn against [[Daelin Proudmoore|Grand Admiral Daelin Proudmoore]] and had been leading Theramore deserters in trying to denounce Lady Jaina Proudmoore's rule via a propaganda war.<ref name= "QTAU" /><ref>[[Propaganda War]]</ref>
+
+===The Comic===
+{{comic-section}}
+[[File:Scourge invasion Theramore - The Comic.jpg|thumb|The [[Scourge invasion (Theramore)|Scourge invasion of Theramore]] in ''The Comic''.]]
+Before the [[war against the Lich King]], Theramore was very busy. At first, a person who was, in fact, the long-missing [[Varian Wrynn]] visited the city.<ref>''[[Blood (comic)|Blood]]''</ref> Later, the split personas of two Varians arrived to Theramore from which they went to save Anduin in Onyxia's Lair.<ref>''[[Flashback]]''</ref> After the personas were fused, and Varian took his place as king of [[Stormwind (kingdom)|Stormwind]], Theramore became the neutral ground for a meeting between the [[Horde]] and the [[Alliance]]. However, the meeting was interrupted by the [[Twilight's Hammer]] cult as they attacked the city and its visitors.<ref name="Threat!">''[[Threat!]]''</ref><ref>''[[Gathering Thunder!]]''</ref><ref>''[[Showdown!]]''</ref>
+
+Later on, a series of attacks occurred in the city. During the second [[Scourge Invasion]], the [[Scourge]] [[Scourge invasion (Theramore)|attacked]] Theramore Isle. It was successfully defended by [[Jaina Proudmoore]] and Theramore's defenders. As the archmage destroyed the [[necropolis]], an [[Herald of the Lich King]] mocked her to come to [[Northrend]]. Following the battle, a lot of fighters were wounded, and [[Garona]] used the diversion to escape from Theramore.<ref>''[[Repercussions]]''</ref> Later on, it was attacked by [[Cho'gall]]'s [[N'raqi|faceless ones]] and [[elemental]]s, but thanks to [[Med'an]] and the [[New Council of Tirisfal]], the attacks were successfully repelled.<ref>''[[Whispers]]''</ref><ref>''[[Hard Choices]]''</ref>
+
+===The Shattering===
+{{Novel-section}}
+When [[Baine Bloodhoof]] was forced to flee his homeland, he saw that the best course of action was to travel to Theramore and ask Jaina for help. The mage welcomed the young chieftain with open arms and the isle soon became Baine's meeting place. Along with [[Jevan Grimtotem]], he would meet up with Jaina and discuss the best course of action. On one such meeting, [[Anduin Wrynn]] appeared at Jaina's tower by using her [[:hearthstone]], the one she had given him to visit her whenever he wanted. While hesitant at first, Baine began to enjoy the prince's company for in him he saw himself. On one meeting sometime before the assault to retake his city, the young prince presented him [[Fearbreaker]] to use in the upcoming battle.<ref>''[[The Shattering: Prelude to Cataclysm]]''</ref>
+
+Some time before the [[Cataclysm (event)|Shattering]], a flood occurred in Theramore, and Lady Jaina ordered [[Lieutenant Aden]] to open the door of Theramore's citadel for anyone who needed refuge. Lightning sheared off most of the Theramore docks.<ref name="The Shattering ch. 30">''[[The Shattering: Prelude to Cataclysm]]'', chapter 30</ref> Later, when the disasters across Azeroth intensified, Theramore reported tidal waves.<ref>''[[The Shattering: Prelude to Cataclysm]]'', chapter 32</ref>
+
+===Cataclysm===
+{{cata-section}}
+[[File:Theramore.jpg|thumb|Theramore Isle at sunset.]]
+According to Jaina, the Cataclysm damaged the city but was quickly rebuilt.<ref>''[[Jaina Proudmoore: Tides of War]]'', chapter 6</ref>
+
+Since Warchief [[Garrosh Hellscream|Garrosh]] wants to defeat the [[Night elf|night elves]] and conquer the whole of [[Kalimdor]] under the banner of the [[Horde]], offensives into the [[Southern Barrens]] have been sent in response and secured territory once belonging to the Horde for [[Varian Wrynn|Varian]] and his [[Alliance|allies]]. The humans of Theramore have sent their army and tried to establish a military line between night elf territory and Theramore.<ref>[[The Deep Reaches (quest)]]</ref><ref>http://www.scrollsoflore.com/forums/showthread.php?t=21125</ref> Theramore had a [[Theramore Highway|highway]] constructed that connects Theramore to Dustwallow Marsh; allowing the Alliance to move more quickly and send supplies and troops from Theramore to Alliance military bases in the [[Southern Barrens]].<ref>[[Reinforcements From Theramore]]</ref> After the Horde's surprise invasion of [[Ashenvale]], Alliance forces streamed out of Theramore to attack the [[Barrens]].<ref>[[Kilrok Gorehammer#Quotes]]</ref>
+
+===Tides of War===
+{{novel-section}}
+After the death of [[Deathwing]], Theramore became fortified and received the aid of top Alliance commanders following the fall of [[Fort Triumph]] and [[Northwatch Hold]]. Soon afterward, the city itself came under a three-pronged assault from the Horde, with attacks coming from the harbor, the west gate, and the north gate. While the Horde navy failed to gain control of the harbor, the West Gate was assaulted by Horde forces under the command of [[Malkorok]] remains strong. The north gate was not so fortunate. Due to the treachery of [[Thalen Songweaver]], the northern gate was weakened and Horde forces under [[Garrosh Hellscream|Warchief Garrosh Hellscream's]] command were able to storm into the city. However, the Alliance, with assistance from the blue dragon [[Kalecgos]], were able to force the Horde to retreat.
+
+Thinking they had won, [[Vereesa Windrunner]] and [[Shandris Feathermoon]] each took a small force of their own warriors, west and north respectively, to find the traitor Songweaver, who was rescued by Horde adventurers during the end of the battle. Those who remained within the city were taken completely by surprise when a [[mana bomb]], empowered by the stolen [[The Focusing Iris|focusing iris]], was used to destroy Theramore. The only survivors of Theramore's destruction were those looking for Songweaver, Jaina Proudmoore (due to the actions of [[Rhonin]]), Kalecgos (who was thrown out to sea from the explosion), and a ship full of civilians, mostly children, who evacuated Theramore before the fighting started.<ref>''[[Jaina Proudmoore: Tides of War]]''</ref>
+
+The Horde remained in the ruins, while Jaina returned to observe and take the power of the Focusing Iris, intending to use to destroy Orgrimmar.
+
+===Mists of Pandaria===
+{{mop-section}}
+[[File:Theramore Destroyed.jpg|thumb|The ruins of Theramore.]]
+Following the [[Attack on Theramore Isle]], the [[city-state]] was destroyed by the [[Horde]], and the leaders of the [[Alliance]], outraged at this matter, completely devoted themselves to the [[Alliance-Horde war]].<ref>{{ref web|url=http://www.scrollsoflore.com/forums/showthread.php?p=368927#post368927|title=Big change event to Jaina after Deathwing's demise|author=Curll|work=Scrolls of Lore|date=2011-10-23|accessdate=2011-10-30}}</ref> The only known survivors of the attack are Jaina, Vereesa, and a handful of night elf Sentinels led by Shandris;<ref>''[[Tides of War]]'', chapter 22 - ''“You, I, and a handful of night elven Sentinels are the only ones who can give voice to the slaughter at Theramore.”''</ref> all of them were outside the city at the moment of the explosion.
+
+Some [[Theramore Citizen|citizens]] (including children) survived the destruction of the city and were captured and tortured by Garrosh's Horde - possibly from the ship full of Theramore civilians sent to [[Tanaris]] by Jaina thanks to Baine Bloodhoof's warning, and captured after the Horde's naval victories near the region.<ref>[[The Art of War (quest)]]</ref>
+
+After the [[Siege of Orgrimmar]], [[Varian Wrynn|King Varian Wrynn]] wanted to establish a garrison near the ruins of Theramore.<ref>[[Garrosh Hellscream (tactics)#Alliance]]</ref>
+
+===Fourth War and aftermath===
+[[File:Proudmoore flagship at Theramore.jpg|thumb|[[Proudmoore flagship]] in the ruins of Theramore.]]
+Following the [[third invasion of the Burning Legion|third invasion]] of the [[Burning Legion|Legion]], [[Jaina Proudmoore]] returned to the ruins of Theramore to collect her thoughts. There, she opened a portal to [[Kul Tiras]].<ref>''[[Jaina: Reunion]]''</ref> She later returned here again to collect Daelin Proudmoore's pendant, but also the [[Proudmoore flagship]] in the [[Great Sea]], from a location near Theramore Isle.<ref>''[[Warbringers: Jaina]]''</ref>
+
+By the time of the [[Fourth War]], the effects of the mana bomb still lingered in Theramore. Soon the [[Alliance]] and [[Horde]] forces scouted the ruins of Theramore to assess its viability as a base. Among them were [[Instructor Duskwalker]] and [[Zaedana|Magister Zaedana]].<ref>[[Lingering in Theramore]]</ref>
+
+Feeling that [[Warchief]] [[Sylvanas Windrunner]] has gone too far, [[Baine Bloodhoof]] sought to liberate the resurrected [[Derek Proudmoore]] from her with the help of [[Thomas Zelling]], and then to return him to his family.<ref>[[Ships in the Night]]</ref> Sailing from [[Tiragarde Sound]] on ''[[The Swift Vengeance]]'', Baine personally delivered Derek to [[Jaina Proudmoore]] off the coast of the ruins of Theramore, one of the few places Sylvanas' spies were apparently not actively watching. Seeking to prevent Sylvanas from realizing what they had done, Zelling took their stolen ship from the coast of Theramore to the [[Chandlery Wharf]], which had been recently been taken by [[Irontide Raiders|Irontide]] [[pirate]]s, in order to make it seem as if the ship was taken in a pirate raid gone wrong.<ref>[[Under False Colors]]</ref> While Zelling covered his and Baine's tracks, Jaina, after finally reuniting with her older brother, vowed to help Derek by bringing him to [[Calia Menethil|someone]] who could help him.<ref>[[My Brother's Keeper]]</ref>
+
+At some point, [[Commander Sharp|General Sharp]] was carrying vital information on a Worldvein location to Theramore for transport to Stormwind. The Horde went to stage a raid on the Southern Barrens as a pretense to steal the information. They ultimately faced Sharp in Theramore.<ref>[[Investigating the Rumors (Horde)]]</ref>
+
+Following the armistice, [[Zekhan]] and [[Rexxar]] reported that [[ghost]]s were present at the ruins. The pair also visited the place, and the ghosts reminded Rexxar that war breaks Azeroth and what stays is never whole again.<ref>''[[World of Warcraft: Exploring Azeroth: Kalimdor]]'', pg. 150 - 151</ref>
+
+===Dragonflight===
+{{Df-section}}
+After the awakening of the [[Dragon Isles]], a sect of [[Hedge wizard|rogue mages]] known as the [[Sullied Banner]] made their way to the ruins. Under the leadership of [[Turi Flickerflame]], a former apprentice of the late [[Rhonin|Archmage Rhonin]], they were seen clearing the rubbles, putting down the fires, and empowering their prototype [[mana bomb]]s. Their presence drew the attention of the [[blue dragon]] [[Surigosa]], who was soon joined by [[Azuregos]], [[Kalecgos]], and an [[adventurer]].<ref>[[The Sullied Banner]]</ref> Rather than a bloody conflict, the rogue mages were captured along with their leader by the adventurer, and Kalecgos managed to convince them to cease their dangerous actions. Turi and her fellow mages then left the ruins to discuss their future with the Aspect of Magic.<ref>[[A Moment of Reflection]]</ref>
+
+==Organization==
+====Leadership====
+[[File:Jaina, Apprentice of Antonidas TCG.jpg|thumb|[[Jaina Proudmoore|Lady Jaina Proudmoore]], ruler of Theramore.]]
+During the first years of [[Jaina Proudmoore]]'s leadership, the Lady was aided by her secretary [[Duree]] and her chamberlain [[Kristoff (human)|Kristoff]]. The man was left in charge of the city and sat on its throne whenever Jaina was absent.<ref>''[[Cycle of Hatred]]'', chapter 13</ref> When it came to military advice, Jaina trusted in [[Lorena|Colonel Lorena]] more than on her other officers.<ref>''[[Cycle of Hatred]]'', chapter 3</ref> After Kristoff betrayed Jaina and allied himself with the demon [[Zmodlor]], he was eventually killed and replaced in his role as chamberlain by [[Aegwynn]].
+
+The [[night elf]] [[Pained]] acted both as Jaina's bodyguard<ref>''[[Jaina Proudmoore: Tides of War]]'', chapter 4</ref> and the leader of Theramore's spy network.<ref>''[[Jaina Proudmoore: Tides of War]]'', chapter 5</ref>
+
+===People and culture===
+The population of the city was never stated, but it is known that [[Foothold Citadel]], the '''Inn''' and '''Jaina's Tower''' could house everyone who lived in Theramore.<ref name="Shattering"/> The population was not only made up of [[Human Expedition]] veterans, but also of people from [[Lordaeron]] who came after the [[Third War]] for political or economical reasons.
+
+Theramore's citizens formed a closed community: everyone knew most everyone else, and if they didn't, they knew someone else who did. Because of that, crime was not a major concern as criminal acts were rare. The Lady's soldiers generally punished crime in a quick and brutal way.<ref>''[[Cycle of Hatred]]'', chapter 1 - ''True, crime was not a major concern in so closed a community as Theramore—everyone knew most everyone else, and if they didn't, they knew someone else who did—so criminal acts were rare enough. Those that were committed were generally punished quickly and brutally by Lady Proudmoore's soldiers.''</ref>
+
+Theramore exported a type of beer called [[Cask of Theramore Pale Ale|Theramore Pale Ale]] (TPA), which was said to receive its distinctive aroma from being made with genuine swampwater.<ref>[[Cask of Theramore Pale Ale]]</ref> Theramore's citizens also drank "[[boar's grog]]" brewed up north by the [[orc]]s, corn whiskey, ale and wine.<ref name="CycleOfHatred1">''[[Cycle of Hatred]]'', chapter 1</ref> Theramore cuisine is known for its "bayou" style.<ref>[[Morgan Stern (quest)]]</ref>
+
+====Military forces====
+The [[Theramore Guard]] was the military organization protecting the city. They were among the finest groups of [[Alliance]] soldiers based in [[Kalimdor]] and it was their duty to uphold the laws of the Alliance.<ref>[[Captain Garran Vimes#Quotes]]</ref>
+
+The [[Elite Guard]] was the official protection and personal guard of Lady Jaina Proudmoore. At one occasion, [[Kristoff (human)|Kristoff]] sent them to [[Northwatch Hold]] to face the Horde.<ref>''[[Cycle of Hatred]]'', chapters 13 & 20</ref>
+
+[[Northwatch Hold]] and its [[Northwatch Expeditionary Unit|expeditionary unit]] were under the command of Theramore. Lady Jaina wasn't pleased by the Hold's continued presence but was under considerable pressure to keep it manned despite her stance on war.<ref>''[[Cycle of Hatred]]'', chapter 2</ref>
+
+There were also two training teams within the city - [[Red Team]] and [[Blue Team]].
+
+===Banner of Theramore===
+The anchor device on Theramore's banner perhaps has a double meaning: most obviously that Theramore is a port city; and that Theramore is a kind of anchor for the Alliance in Kalimdor and will not waver. The banner also displays a solar disk with rays and three stars appear below the anchor. The meaning for those is not certain. Some banners also display the "L"-like symbol of the [[Alliance of Lordaeron]], clearly indicating the city's roots. [[Jaina Proudmoore]] - the ruler of Theramore - is the daughter of [[Lord Admiral]] [[Daelin Proudmoore]], former leader of the merchant nation of [[Kul Tiras (kingdom)|Kul Tiras]]. The similarity between Theramore's banner and the flag of Kul Tiras stems from this relationship.
+
+The tabard that Theramore guards wear bears the anchor device only. It appears only on the front, and instead of using blue, on the tabard it is gold.
+
+<gallery>
+File:Theramore Tabard.jpg|Theramore tabard.
+File:Theramore banner.jpg|The flag of Theramore.
+File:Theramore Sentry male elf.jpg|Theramore uniform.
+</gallery>
+
+==Description==
+===Places===
+[[File:Theramore official art 05.jpg|thumb|Theramore art.]]
+[[File:Map of Theramore Isle.PNG|thumb|Map of Theramore in ''[[Jaina Proudmoore: Tides of War|Tides of War]]''.]]
+The city was made up of a roughly rectangular wall dotted by [[cannon tower]]s encircling most of the isle perimeter, save the harbor, which was protected by two [[scout tower]]s. An inner fortification composed of a wall encircling '''Jaina's Tower''' was located in the center of the isle. The rest of the buildings surrounded this complex.
+
+;Jaina's Tower
+Also known as the '''Citadel''',<ref name="Shattering">''[[The Shattering]]'', chapter 30 - ''Eventually Anduin was fairly certain that the citadel, the guard quarters, and the inn housed everyone who lived in Theramore.''</ref> this [[mage tower]] was Theramore's tallest structure.<ref name="CoH3">''[[Cycle of Hatred]]'', chapter 3: ''[...] her chambers on the top floor of the largest of the castles that made up the tallest structures in Theramore.''</ref> The building had wooden floors on its many stories,<ref name="The Shattering ch. 30"/> which were connected by long, winding stairs.<ref>''[[Tides of War]]'', chapter 6 - ''They descended the long, winding stairs of Jaina's tower and stepped out into a surprisingly sunny day.''</ref> It had many rooms, including Jaina's private quarters (which probably housed dozens of books),<ref>''[[Tides of War]]'', chapter 10 - ''[...] her parlor, which probably only housed dozens.''</ref> her extensive library (which housed hundreds of books)<ref>''[[Tides of War]]'', chapter 10 - ''[...] the library, which of course housed hundreds of books,[...]''</ref> and Theramore's little throne room<ref>''[[Cycle of Hatred]]'', chapter 3 - ''She did most of the work of state here, in this small room with its desk and thousands of scrolls, rather than in the throne room, an ostentatious title for a like space.''</ref> (which had a window with a view).<ref>''[[Cycle of Hatred]]'', chapter 3 - ''Something else the throne room had that the chambers didn't was a window with a view.''</ref> There was a magically concealed secret entrance to the tower.<ref>''[[Tides of War]]'', chapter 4 - ''[...] made her way to the magically concealed secret entrance to the tower, unnoticed.''</ref> With walls warded with all kind of protective magics, it was a solid fortress against such attacks.<ref>''[[Tides of War]]'', chapter 18 - ''“The walls of this tower are steeped in magic.“</ref><ref>''[[Tides of War]]'', chapter 18 - ''The tower had been warded with all kinds of protective magics. It was a solid fortress against such attacks.''</ref>
+
+;[[Foothold Citadel]]
+Also known as the '''guard quarters''',<ref name="Shattering" /> was the city's military center. People trained at the '''Training Grounds''' at its doors: the guards against practice dummies and the young recruits against each other.<ref>''[[Tides of War]]'', chapter 6 - ''(...) where Theramore's guards “fought” against practice dummies, their swords thunking against wood. Coming from their left, however, were the bright sounds of steel clashing against steel as the young recruits trained in the open air.''</ref> There were always priests watching carefully, ready to call upon the [[Light]] for healing the instant anyone was injured.<ref>''[[Tides of War]]'', chapter 6 - ''Their commanders barked orders while priests watched carefully, ready to call upon the Light for healing the instant anyone was injured.''</ref> [[Daelin Proudmoore]] died in battle in what would have had to have been this keep.<ref name="Wolfheart8">''[[Wolfheart]]'', chapter 8: ''His obsession with the orcs had led to his untimely death in battle against the half-breed Rexxar during the storming of Theramore's keep.''</ref>
+
+;Theramore's streets
+The cobblestone streets that formed a lattice amid the buildings of Theramore were designed to provide reinforced ground for people, mounts, and wheeled conveyances to travel without risking getting mired in the swampy ground the city had been built on. Most people walked on them rather than the muck and grass on either side.<ref>''[[Cycle of Hatred]]'', chapter 10</ref>
+
+A [[lumber mill]], [[stables]], a [[blacksmith]] and several houses can be found in the streets of Theramore. Theramore is linked to the mainland through its north gate and its west gate, this one having a [[Theramore Highway|highway]] leading out of the city.
+
+;Inns
+Many merchants and their families dwelt in one of the city's major inns.<ref>''[[Tides of War]]'', chapter 8 - ''But there was also an inn. Merchants and their families dwelt there.''</ref> Built on a slight hill<ref>''[[Tides of War]]'', chapter 14 - ''The inn was on a slight hill,[...]''</ref> it was a perfect place to sit by a fire, enjoying a brew and conversation.<ref>''[[Tides of War]]'', chapter 14 - ''The inn was (...) a place to sit by a fire, enjoying a brew and conversation,''</ref>
+
+The [[Demonsbane Inn and Tavern]] was another establishment of considerably lower reputation, a filthy building that was only ever frequented by locals.<ref name="CycleOfHatred1" />
+
+;The Theramore Docks<ref>[[The Theramore Docks]]</ref> / Theramore Harbor
+Before the destruction, the docks had a harbor crane to unload cargo from friendly vessels, while ''[[The Lady Mehley]]'' had a ship route from Theramore to [[Menethil Harbor]] and vice versa. For defenses, it had numerous [[ballista]]e and [[cannon]]s to sink enemy naval vessels. Two [[boat]]s were also constantly docked there: one being the ''[[Bleeding Sparrow]]'' and the other unnamed.
+
+===Resources===
+The [[tree]]s of [[Dustwallow Marsh|Dustwallow]] were considered to be "marshy garbage" by the sailors and shipwrights of Theramore, who were jealous of the [[orc]]s' access to good oaks from [[Azshara|the mountains]] above [[Orgrimmar]].<ref name="CycleOfHatred1" />
+
+The marshy territory was not good for farming either. The humans of Theramore used to trade with the orcs up north for surplus Durotarian crops, in exchange for fish.<ref>''[[Cycle of Hatred]]'', chapter 5</ref>
+
+==Travel connections==
+===Flight===
+*{{Alliance}} [[Lor'danel]], [[Darkshore]]
+*{{Alliance}} [[Astranaar]], [[Ashenvale]]
+*{{Alliance}} [[Nijel's Point]], [[Desolace]]
+*{{Alliance}} [[Shadebough]], [[Feralas]]
+*{{Alliance}} [[Northwatch Hold]], [[Northern Barrens]]
+*{{Neutral}} [[Ratchet]], Northern Barrens
+*{{Neutral}} [[Mudsprocket]], [[Dustwallow Marsh]]
+*{{Neutral}} [[Gadgetzan]], [[Tanaris]]
+
+===Boat===
+*{{Alliance}} [[Menethil Harbor]]
+
+==NPCs==
+After completing {{Alliance}}[[Theramore's Fall (Alliance)|Theramore's Fall]]/{{Horde}}[[Theramore's Fall (Horde)|Theramore's Fall]], in-game NPCs will only be available in Theramore's past by speaking to [[Zidormi]] (see [[Theramore Isle#Mists of Pandaria|Mists of Pandaria section]] above).
+
+{{col-begin}}
+{{col|2}}
+
+===Notable characters===
+*{{RaceIcon|Jaina}} {{NPC|Alliance|Lady Jaina Proudmoore|Ruler of Theramore}}
+
+===Class trainers===
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Brother Karman|Paladin Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Captain Evencane|Warrior Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Horace Alder|Mage Trainer}}
+*{{RaceIcon|Dwarf|Female}} {{NPC|Alliance|Raedra Windhammer|Shaman Trainer}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Redia Vaunt|Warlock Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Jensen Farran|Hunter Trainer & Bowyer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Allen Bright|Priest Trainer}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Calia Hastings|Rogue Trainer}}
+*{{RaceIcon|HighElf|Female}} {{NPC|Alliance|Ysuria|Portal Trainer}}
+
+===Profession trainers===
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Alchemist Narett|Alchemy Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Brant Jasperbloom|Herbalism Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Timothy Worthington|Tailoring Trainer}}
+*{{RaceIcon|Gnome|Male}} {{NPC|Alliance|Caz Twosprocket|Engineering Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Craig Nollward|Cooking Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Humbert Tanwell|Skinning Trainer}}
+*{{RaceIcon|Dwarf|Female}} {{NPC|Alliance|Faena Woolybush|Archaeology Trainer}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Marie Holdston|Blacksmithing Trainer}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Doctor Gustaf VanHowzen|Head Trauma Surgeon}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|"Dirty" Michael Crowe|Fishing Trainer & Supplies}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Theoden Manners|Inscription Trainer & Supplies}}
+*{{RaceIcon|Dwarf|Male}} {{NPC|Alliance|"Kobold" Kerik|Mining Trainer & Supplies}}
+*{{RaceIcon|Dwarf|Male}} {{NPC|Alliance|Ingo Woolybush|Jewelcrafting Trainer & Supplies}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Lissah Spellwick|Enchanting Trainer & Supplies}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Eustace Tanwell|Leatherworking Trainer & Supplies}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Sansha MacVince|Riding Trainer}}
+
+===Merchants===
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Bartender Lillian|Bartender}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Charity Mipsy|General Goods}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Dwane Wertle|Chef}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Gregor MacVince|Horse Breeder}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Hans Weston|Armorer & Shieldsmith}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Helenia Olden|Trade Supplies}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Innkeeper Janene|Innkeeper}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Piter Verance|Weaponsmith & Armorer}}
+*{{RaceIcon|Dwarf|Male}} {{NPC|Alliance|Torq Ironblast|Gunsmith}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Uma Bartulm|Herbalism & Alchemy Supplies}}
+
+===Various services===
+*{{RaceIcon|Wildhammer|Male}} {{NPC|Alliance|Baldruc|Gryphon Master}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Decedra Willham}} - (Dockmistress)
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Michael|Stable Master}}
+
+===Military units===
+{{main|Theramore Guard}}
+
+{{col|2}}
+
+===Other notable NPCs===
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Adjutant Tesoran}}
+*{{RaceIcon|Gnome|Female}} {{NPC|Alliance|Babs Fizzletorque}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Captain Garran Vimes}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Guard Byron}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Lieutenant Aden}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Major Mills}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Morgan Stern}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Sergeant Amelyn}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Amie Pierce}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Archmage Tervosh}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Captain Andrews|Red Team Captain}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Captain Thomas|Blue Team Captain}}
+*{{RaceIcon|Dwarf|Female}} {{NPC|Alliance|Cassa Crimsonwing|Apprentice Gryphon Master}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Paymaster Lendry|Banker}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Combat Master Criton}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Combat Master Szigeti}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Commander Samaul}}
+*{{RaceIcon|Human|Boy}} {{NPC|Alliance|Dahne Pierce}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Falgran Hastil}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Foreman Tionn}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Guard Edward}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Guard Jarad}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Guard Kahil}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Guard Lana}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Guard Lasiter}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Guard Narrisha}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Guard Tark}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Lieutenant Nath}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Lieutenant Khand}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Marine Anderson}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Marine Halters}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Medic Helaina}}
+*{{RaceIcon|Human|Female}} {{NPC|Alliance|Medic Tamberlyn}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Mikal Pierce}}
+*{{RaceIcon|NightElf|Female}} {{NPC|Alliance|Pained}}
+*{{RaceIcon|Human|Male}} {{NPC|Neutral|Privateer Groy}}
+*{{RaceIcon|Human|Girl}} {{NPC|Alliance|Sara Pierce}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Smiling Jim}}
+*{{RaceIcon|Wolf}} {{NPC|Alliance|Spot}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Mill Courier}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Deserter Agitator}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Siege Worker}}
+*{{RaceIcon|Human|Male}} {{NPC|Alliance|Badly Injured Alliance Soldier}}
+
+{{Classic only-section|patch=2.3.0}}
+*{{RaceIcon|HighElf|Female}} {{NPC|Alliance|Fiora Longears}}
+*{{Race|Human|notext}} {{NPC|Alliance|Theramore Lieutenant}}
+
+{{col-end}}
+
+==Theramore's Fall==
+{{mop-section}}
+The {{Alliance}}[[Theramore's Fall (Alliance)|Theramore's Fall]]/{{Horde}}[[Theramore's Fall (Horde)|Theramore's Fall]] [[scenario]] was opened to level 85 characters on September 17, 2012. When ''Mists'' launched on September 25, it became a level 90 scenario. Completing the scenario results in Theramore appearing in ruins on the player's world map via [[phasing]], with a large graveyard set up opposite the existing one just outside the city. It was planned that in [[patch 5.1.0]], Theramore will appear in ruins regardless of whether players have completed the scenario or not,<ref>[http://eu.battle.net/wow/en/forum/topic/5208782233#1 Battle of Theramore: One Week at Level 85 - Forums - World of Warcraft]. eu.battle.net.</ref> but this change was not implemented, likely since it is still a questing zone for the Alliance. Adventurers who have completed the scenario will see the outcome unless they speak to Zidormi.
+
+==In Warcraft III==
+{{WC3-section}}
+{{QuoteWiki|Theramore Isle lies off the coast of Dustwallow Marsh. The cool island breeze is revitalizing, but a sense of threat still permeates the salty air. Though originally claimed by Jaina Proudmoore and her human forces, Theramore Isle holds dangers and secrets of its own.|[[Old Hatreds (WC3 Orc)|Old Hatreds]] Theramore Isle loading screen.}}
+{{QuoteWiki|While the blockade ships burn and sink to the bottom of the sea, the Horde lands upon the shore of Theramore Isle and assails the walls of the city. As the orcs begin their slaughter, years of oppression at human hands fills them with hatred and rage as they begin their final push towards Admiral Proudmoore himself.|[[A Blaze of Glory (WC3 Orc) |A Blaze of Glory]] Theramore City loading screen.}}
+[[File:Theramore Isle Map.jpg|thumb|In-game map in Act Two of the [[The Founding of Durotar|Bonus Campaign]].]]
+[[File:Theramore Isle A Blaze of Glory Map.jpg|thumb|In-game map in Act Three of [[The Founding of Durotar|Bonus Campaign]].]]
+
+In ''[[Warcraft III: The Frozen Throne]]'', Theramore Isle was a minor map of the [[Old Hatreds (WC3 Orc)|Old Hatreds]] mission and the main map of the next and final one, [[A Blaze of Glory (WC3 Orc)|A Blaze of Glory]]. In both cases, it appeared as a grand city, with several [[cathedral]]s, parks, military districts and a [[harbor]] able to house many [[battleship]]s.
+
+The first [[Kul Tiras (kingdom)|Kul Tiran]] landing party was made up of [[Navy Swordsman|swordsmen]], [[Navy Sniper|snipers]], [[Elite Chaplain|chaplains]], [[Elite Hydromancer|hydromancers]], [[Crusader (Warcraft III)|crusaders]] and contained a [[mountain king]], two [[Archmage|archmagi]] and two [[paladin]]s.
+
+The isle was defended by the [[Theramore Guard]], the infrastructures of which were overtaken by the Kul Tiran forces during [[Daelin Proudmoore|Admiral Proudmoore]]'s coup. The city was also threatened by a group of [[Bandit|criminals]] led by a [[bandit lord]].
+
+The city housed buildings such as the [[Theramore Marketplace]], the [[Wand and Staff Emporium]], [[Theed's Discount Potion Shop]], [[Helbrim's Potions]], [[Magic Rings and Things]], and an aviary with several [[Eagle Cage]]s.
+
+<gallery>
+File:Old Hatreds - Theramore Isle - Kul Tiran landing.jpg|The Kul Tiran forces storming the city.
+File:Old Hatreds - Theramore Isle - Coup.jpg|Admiral Proudmoore taking over the fortress.
+File:Old Hatreds - Theramore Isle - Throne room.jpg|The throne room.
+File:Old Hatreds - Theramore Isle - Cathedral.jpg|A cathedral.
+File:Old Hatreds - Theramore Isle - Fountain.jpg|Mana fountain.
+File:Old Hatreds - Theramore Isle - Occupied docks.jpg|Occupied docks.
+File:Old Hatreds - Theramore Isle - Park.jpg|A park.
+File:Old Hatreds - Theramore Isle - Bandits back alley.jpg|Bandits roaming the back alleys.
+File:Old Hatreds - Theramore Isle - Aviary.jpg|The aviary of the city.
+File:Old Hatreds - Theramore Isle - Theramore Marketplace.jpg|Theramore Marketplace.
+File:Old Hatreds - Theramore Isle - Wand and Staff Emporium.jpg|Wand and Staff Emporium.
+File:Old Hatreds - Theramore Isle - Fleet.jpg|
+File:A Blaze of Glory - Helbrim's Potions.jpg|Helbrim's Potions
+File:A Blaze of Glory - Magic Rings and Things.jpg|Magic Rings and Things
+File:A Blaze of Glory - Theramore from afar.jpg|The city seen from afar.
+File:A Blaze of Glory - Theramore Guard barracks.jpg|[[Theramore Guard]] structures.
+File:A Blaze of Glory - Theramore Guard ships.jpg|Theramore Guard docks.
+File:A Blaze of Glory - Theramore park.jpg|Another park.
+File:A Blaze of Glory - Throne room.jpg|[[Daelin Proudmoore]]'s last stand.
+File:WC3x-O02-03.jpg|Loading screen in Act Two of the [[The Founding of Durotar|Bonus Campaign]].
+File:WC3x-O03-02.jpg|Loading screen in Act Three of the [[The Founding of Durotar|Bonus Campaign]].
+</gallery>
+
+==In the RPG==
+{{RPG-section}}
+===Description===
+It was built primarily as a military fortress, but has grown somewhat to serve as a trading [[harbor|port]]. Approach from the sea is extremely difficult due to the jagged rocks jutting out of Dustwallow Bay, leaving travelers to journey on foot through the marsh to one of the villages that run ferries out to the island. Fearful of pirates from [[Ratchet]] and elsewhere, the cannons of Theramore will fire without warning on any ship approaching the island unannounced.<ref name="ReferenceA">''[[Warcraft: The Roleplaying Game]]'', pg. 199</ref>
+
+Inside the thick walls of Theramore, the people have labored hard to recreate a piece of [[Lordaeron (kingdom)|Lordaeron]]. Graceful towers rise high above clean, cobblestone streets lined with shops and homes. At the eastern part of the city lies the [[Foothold Citadel]], a squat keep housing the chambers of the [[Alliance Assembly]]. Its population is 9,500 people.<ref>''[[Lands of Mystery]]'', pg. 36</ref>
+
+Theramore is described as the official home of the newer, western Alliance in Kalimdor, insinuating that there are two governmental bodies maintaining order in the Alliance.<ref name="ReferenceB">''[[World of Warcraft: The Roleplaying Game]]'', pg. 12</ref>
+
+===People and culture===
+[[File:RPG - Theramore racism by Satyr.jpg|thumb|Inter-Alliance racism in the RPG.]]
+Though the streets recall the quiet serenity of the Alliance of Lordaeron, the meetings of the Assembly reveal the considerable strain among the city's residents. After years of near-paternal guidance of the humans of Lordaeron, the [[High elf|high elves]] resent being forced to rely on the hospitality of the younger race since arriving on Kalimdor. As humans hold five of the seven seats on the Alliance Assembly, both the elves (with two seats) and the [[Dwarf|dwarves]] (with none) feel under-represented in the leadership of both Theramore and the Alliance in general. As the dwarves continue to accumulate more evidence of their Titan heritage that they want to present to their King in [[Khaz Modan]], their protests that the Alliance does little to return across the sea grow louder and louder.<ref name="ReferenceA"/> Also, diplomatic relationship between the humans on Kalimdor and their brethren in the Eastern Kingdoms — especially the people of Stormwind, whose leadership wants to challenge Theramore on its new role as the Alliance's capital — have been getting worse in the past, with each side accusing the other of fatal mistakes during the last war. While the people of Theramore hold a grudge against their relatives for triggering the [[Horde]]'s counterattack on the city, the humans on the other side of the ocean feel they have a right to get more support from Theramore.
+
+Despite this internal debate, the Alliance places a high value on law and order in Theramore, and city guards make regular patrols to maintain the peace. When skirmishes break out between high elves and night elves or a dwarf gets too rowdy, the guards are quick to round up the offenders for a speedy trial at the Foothold Citadel and imprisonment in [[Ironclad Prison]], the dungeons of which are along tunnels dug deep into the rock of the island. Sentences for fighting and disturbing the peace tend to be light (usually only a few days' incarceration), but sentences for more serious violations of the Alliance's code of law, such as high robbery or murder, can be much more severe.<ref name="ReferenceA"/>
+
+Several [[Knights of the Silver Hand]], who traveled to Kalimdor together with Jaina Proudmoore, also have a small paladin lodge in the city.<ref>''[[Lands of Mystery]]'', pg. 167</ref>
+
+==Notes and trivia==
+*A [[carrier]] in [[Lunarfall]] is named ''[[Theramore's Revenge]]''.
+*The only building in Theramore left untouched by the explosion is the blacksmith, providing players of both factions a chance to smelt and forge items.
+*In ''[[Warcraft III: The Frozen Throne]]'', Theramore was an island within sailing distance similar to [[Teldrassil]]. In ''[[World of Warcraft]]'' and all subsequent portrayals, Theramore is only separated by a small body of water from the mainland [[Kalimdor]], which connects to Theramore via a bridge.
+*Where Daelin would have died in WoW's depiction is ambiguous. ''Cycle of Hatred'' describes Jaina's chambers as being part of the largest of Theramore's castles,<ref name="CoH3" /> the RPG books describe Foothold Citadel as central,<ref>''[[World of Warcraft: The Roleplaying Game]]'', pg. 18</ref> and ''Wolfheart'' describes the building Daelin Proudmoore died in as a keep.<ref name="Wolfheart8" /> In WoW, the central building is a mage tower, and ''Tides of War'' describes the island as being to WoW's scale (though the mage tower is now "the Citadel").<ref name="Shattering" />
+*Theramore saw frequent and sometimes violent rainstorms.<ref name="The Shattering ch. 30"/>
+*This area was planned to be available in the [[Southern Barrens warfront]].
+
+==Gallery==
+;''World of Warcraft''
+<gallery>
+File:Theramore westward.jpg|Theramore from the air, looking west.
+File:Theramore northward.jpg|Theramore from the air, looking north.
+File:Theramore northern entrance.jpg|North entrance.
+File:Theramore exit to barrens.jpg|Exit and road to the Barrens.
+File:Theramore Barrens-bound road.jpg|Initial stretch of the Barrens-bound road.
+File:Theramore docks 1.jpg|Theramore docks.
+File:Theramore docks 2.jpg|Where [[The Lady Mehley]] docked.
+File:WorldMap-DustwallowMarshScenario.jpg|Map of Theramore in the [[Theramore's Fall (Horde)|Theramore's Fall]] Horde scenario.
+File:WorldMap-DustwallowMarshScenarioAlliance.jpg|Map of Theramore in the [[Theramore's Fall (Alliance)|Theramore's Fall]] Alliance scenario.
+</gallery>
+
+;Art
+<gallery>
+File:Theramorecomic.JPG|Theramore as seen in ''[[World of Warcraft: The Comic|The Comic]]''.
+File:Theramore Reunion.jpg|Theramore in ''[[Jaina: Reunion]]''.
+File:Theramore Warbringers.jpg|Theramore in ''[[Warbringers]]''.
+File:Theramore Docks Warbringers.jpg|Theramore docks in ''Warbringers''.
+File:Theramore Anniversary.jpg|Concept art of Theramore.
+File:Warcraft III Reforged Jaina and Rexxar art by Stanton Feng.jpg|''[[Reforged]]'' art.
+</gallery>
+
+==Patch changes==
+*{{Patch 5.0.4|note=Theramore's Fall scenario added. Phases to destroyed state in the main world for players who complete the scenario. The event was not available immediately at patch launch.}}
+**''Event activated on September 17, 2012.''
+*{{Patch 4.0.3a|note=Quests revamped with ''Cataclysm''. Second gate to the west added.}}
+*{{Patch 2.3.0|note=New quests added.}}
+
+==See also==
+*[[Theramore (faction)]]
+*[[Theramore deserters]]
+
+==References==
+{{Reflist}}
+
+==External links==
+{|class=darktable
+!Dustwallow Marsh !!Theramore's Fall !!Theramore's Fall !!Barrens Warfront
+|-
+|{{Elinks-zone|513}}
+|{{Elinks-zone|6042}}
+|{{Elinks-zone|6502}}
+|{{Elinks-zone|8839}}
+|}
+
+{{Dustwallow Marsh}}
+{{Humans}}
+{{Grand Alliance}}
+
+[[Category:Theramore| ]]
+[[Category:Alliance settlements]]
+[[Category:Destroyed settlements]]
+[[Category:Human territories]]
+[[Category:Cities]]
+[[Category:Harbors]]
+[[Category:Islands]]
+[[Category:Great Sea]]
+[[Category:Former nations]]

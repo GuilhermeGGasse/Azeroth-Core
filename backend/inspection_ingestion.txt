@@ -1,0 +1,879 @@
+INSPEÇÃO DOS ARQUIVOS DE INGESTÃO
+
+
+========================================
+ARQUIVO: parsers\wikitext_parser.py
+========================================
+
+
+from dataclasses import dataclass, field
+
+import re
+
+import mwparserfromhell
+from mwparserfromhell.nodes import Heading
+from mwparserfromhell.wikicode import Wikicode
+
+from copy import deepcopy
+
+@dataclass(frozen=True)
+class WikiLink:
+    target: str
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class ExternalLink:
+    url: str
+    text: str | None = None
+
+
+@dataclass(frozen=True)
+class WikiReference:
+    name: str | None
+    group: str | None
+    content: str | None
+
+
+@dataclass(frozen=True)
+class WikiTemplate:
+    name: str
+
+
+@dataclass(frozen=True)
+class DocumentSection:
+    title: str
+    level: int
+    text: str
+    children: tuple["DocumentSection", ...] = ()
+
+
+@dataclass(frozen=True)
+class WikitextDocument:
+    text: str
+    lead_text: str
+    sections: tuple[DocumentSection, ...]
+    internal_links: tuple[WikiLink, ...]
+    external_links: tuple[ExternalLink, ...]
+    categories: tuple[str, ...]
+    references: tuple[WikiReference, ...]
+    templates: tuple[WikiTemplate, ...]
+
+
+@dataclass
+class _SectionBuilder:
+    title: str
+    level: int
+    nodes: list = field(default_factory=list)
+    children: list["_SectionBuilder"] = field(default_factory=list)
+
+
+class WikitextParser:
+    """
+    Parses MediaWiki Wikitext into a structured document representation.
+    """
+
+    def parse(self, content: str) -> WikitextDocument:
+        """
+        Parse Wikitext and extract its textual and structural elements.
+        """
+
+        if not isinstance(content, str):
+            raise TypeError("Wikitext content must be a string.")
+
+        # Experimental: remove reference tags before parsing to avoid
+        # malformed reference trees produced by mwparserfromhell.
+        content = self._remove_references(content)
+        code = mwparserfromhell.parse(content)
+
+        lead_nodes = []
+        root_sections = []
+        section_stack = []
+
+        # Build the document section hierarchy.
+        for node in code.nodes:
+            if isinstance(node, Heading):
+                level = node.level
+                title = node.title.strip_code().strip()
+
+                section = _SectionBuilder(
+                    title=title,
+                    level=level,
+                )
+
+                while (
+                    section_stack
+                    and section_stack[-1].level >= level
+                ):
+                    section_stack.pop()
+
+                if section_stack:
+                    section_stack[-1].children.append(section)
+                else:
+                    root_sections.append(section)
+
+                section_stack.append(section)
+
+            elif section_stack:
+                section_stack[-1].nodes.append(node)
+
+            else:
+                lead_nodes.append(node)
+
+        lead_text = self._strip_code(lead_nodes)
+
+        sections = tuple(
+            self._build_section(section)
+            for section in root_sections
+        )
+
+        internal_links = []
+        categories = []
+
+        for link in code.filter_wikilinks():
+            target = str(link.title).strip()
+
+            if target.casefold().startswith("category:"):
+                category = target.split(":", 1)[1].strip()
+
+                if category:
+                    categories.append(category)
+
+                continue
+
+            display_text = (
+                self._strip_code(list(link.text.nodes))
+                if link.text is not None
+                else None
+            )
+
+            internal_links.append(
+                WikiLink(
+                    target=target,
+                    text=display_text or None,
+                )
+            )
+
+        external_links = []
+
+        for link in code.filter_external_links():
+            display_text = (
+                self._strip_code(list(link.title.nodes))
+                if link.title is not None
+                else None
+            )
+
+            external_links.append(
+                ExternalLink(
+                    url=str(link.url).strip(),
+                    text=display_text or None,
+                )
+            )
+
+        references = []
+
+        for tag in code.filter_tags():
+            if str(tag.tag).casefold() != "ref":
+                continue
+
+            name = self._get_tag_attribute(tag, "name")
+            group = self._get_tag_attribute(tag, "group")
+
+            references.append(
+                WikiReference(
+                    name=self._attribute_value(name),
+                    group=self._attribute_value(group),
+                    content=(
+                        (
+                            self._strip_code(list(tag.contents.nodes))
+                            or None
+                        )
+                        if tag.contents is not None
+                        else None
+                    ),
+                )
+            )
+
+        templates = tuple(
+            WikiTemplate(
+                name=template.name.strip_code().strip()
+            )
+            for template in code.filter_templates()
+        )
+
+        return WikitextDocument(
+            text=self._strip_code(list(code.nodes)),
+            lead_text=lead_text,
+            sections=sections,
+            internal_links=tuple(internal_links),
+            external_links=tuple(external_links),
+            categories=tuple(dict.fromkeys(categories)),
+            references=tuple(references),
+            templates=templates,
+        )
+
+    def _build_section(
+        self,
+        section: _SectionBuilder,
+    ) -> DocumentSection:
+        return DocumentSection(
+            title=section.title,
+            level=section.level,
+            text=self._strip_code(section.nodes),
+            children=tuple(
+                self._build_section(child)
+                for child in section.children
+            ),
+        )
+
+    @staticmethod
+    def _remove_references(content: str) -> str:
+        """Remove paired and self-closing MediaWiki ref tags (experiment)."""
+        pattern = r"<ref\b[^>]*>.*?</ref\s*>|<ref\b[^>]*/\s*>"
+
+        return re.sub(
+            pattern,
+            "",
+            content,
+            flags=re.IGNORECASE | re.DOTALL,
+        )
+
+    @staticmethod
+    def _strip_code(nodes: list) -> str:
+        """
+        Extract plain text while preserving paragraph boundaries
+        and excluding reference tag contents.
+        """
+        if not nodes:
+            return ""
+
+        code = Wikicode(nodes=deepcopy(nodes))
+
+        for tag in code.filter_tags(recursive=True):
+            if str(tag.tag).strip().casefold() == "ref":
+                tag.contents = Wikicode(nodes=[])
+
+        text = code.strip_code(collapse=False)
+
+        return WikitextParser._normalize_block_text(text)
+
+    @staticmethod
+    def _normalize_block_text(text: str) -> str:
+        """
+        Normalize whitespace without collapsing paragraph boundaries.
+        """
+
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
+
+        lines = [
+            line.rstrip()
+            for line in text.split("\n")
+        ]
+
+        normalized = []
+
+        for line in lines:
+            if not line.strip():
+                if normalized and normalized[-1] != "":
+                    normalized.append("")
+                continue
+
+            normalized.append(line)
+
+        return "\n".join(normalized).strip()
+
+    @staticmethod
+    def _attribute_value(attribute) -> str | None:
+        if attribute is None:
+            return None
+
+        value = attribute.value.strip_code().strip()
+        return value or None
+
+    @staticmethod
+    def _get_tag_attribute(tag, name: str):
+        for attribute in reversed(tag.attributes):
+            attribute_name = str(attribute.name).strip()
+
+            if attribute_name.casefold() == name.casefold():
+                return attribute
+
+        return None
+
+
+========================================
+ARQUIVO: parsers\document_parser.py
+========================================
+
+
+from urllib.parse import urlsplit
+
+from app.ingestion.parsers.html_parser import (
+    HtmlDocument,
+    HtmlParser,
+)
+from app.ingestion.parsers.wikitext_parser import (
+    WikitextDocument,
+    WikitextParser,
+)
+from app.ingestion.parsers.document_models import (
+    DocumentCategory,
+    DocumentImage,
+    DocumentLink,
+    DocumentLinkType,
+    DocumentList,
+    DocumentListItem,
+    DocumentReference,
+    DocumentSection,
+    DocumentTable,
+    DocumentTableCell,
+    DocumentTableRow,
+    DocumentTemplate,
+    ParsedDocument,
+)
+
+
+class DocumentParser:
+    """Integrates specialized parsers into a unified document model."""
+
+    WIKITEXT_FORMATS = {"wikitext", "text/x-wiki"}
+    HTML_FORMATS = {"html", "text/html"}
+
+    def __init__(
+        self,
+        wikitext_parser: WikitextParser | None = None,
+        html_parser: HtmlParser | None = None,
+    ) -> None:
+        self.wikitext_parser = wikitext_parser or WikitextParser()
+        self.html_parser = html_parser or HtmlParser()
+
+    def parse(
+        self,
+        content: str,
+        content_model: str | None = None,
+        content_format: str | None = None,
+    ) -> ParsedDocument:
+        """
+        Parse content using the appropriate specialized parser.
+
+        Format selection uses MediaWiki content_model and content_format.
+        At least one recognized format identifier is required.
+        """
+
+        if not isinstance(content, str):
+            raise TypeError("Document content must be a string.")
+
+        source_format = self._resolve_format(
+            content_model=content_model,
+            content_format=content_format,
+        )
+
+        if source_format == "wikitext":
+            document = self.wikitext_parser.parse(content)
+            return self._convert_wikitext(document, content_model, content_format)
+
+        document = self.html_parser.parse(content)
+        return self._convert_html(document, content_model, content_format)
+
+    def _resolve_format(
+        self,
+        content_model: str | None,
+        content_format: str | None,
+    ) -> str:
+        """Resolve and validate the source document format."""
+
+        hints = []
+
+        if content_model:
+            hints.append(content_model.strip().lower())
+
+        if content_format:
+            hints.append(content_format.strip().lower())
+
+        recognized = set()
+
+        for hint in hints:
+            if hint in self.WIKITEXT_FORMATS:
+                recognized.add("wikitext")
+            elif hint in self.HTML_FORMATS:
+                recognized.add("html")
+
+        if len(recognized) > 1:
+            raise ValueError(
+                "Conflicting document format metadata: "
+                f"content_model={content_model!r}, "
+                f"content_format={content_format!r}."
+            )
+
+        if not recognized:
+            raise ValueError(
+                "Unsupported or missing document format. "
+                f"Received content_model={content_model!r}, "
+                f"content_format={content_format!r}."
+            )
+
+        return recognized.pop()
+
+    def _convert_wikitext(
+        self,
+        document: WikitextDocument,
+        content_model: str | None,
+        content_format: str | None,
+    ) -> ParsedDocument:
+        """Convert a WikitextDocument into the unified representation."""
+
+        links = tuple(
+            DocumentLink(
+                target=link.target,
+                text=link.text,
+                link_type="internal",
+            )
+            for link in document.internal_links
+        )
+
+        external_links = tuple(
+            DocumentLink(
+                target=link.url,
+                text=link.text,
+                link_type="external",
+            )
+            for link in document.external_links
+        )
+
+        return ParsedDocument(
+            text=document.text,
+            source_format="wikitext",
+            lead_text=document.lead_text,
+            sections=tuple(
+                self._convert_section(section)
+                for section in document.sections
+            ),
+            links=links + external_links,
+            categories=tuple(
+                DocumentCategory(name=category)
+                for category in document.categories
+            ),
+            references=tuple(
+                DocumentReference(
+                    name=reference.name,
+                    group=reference.group,
+                    content=reference.content,
+                )
+                for reference in document.references
+            ),
+            templates=tuple(
+                DocumentTemplate(name=template.name)
+                for template in document.templates
+            ),
+            metadata=self._build_metadata(
+                content_model,
+                content_format,
+            ),
+        )
+
+    def _convert_html(
+        self,
+        document: HtmlDocument,
+        content_model: str | None,
+        content_format: str | None,
+    ) -> ParsedDocument:
+        """Convert an HtmlDocument into the unified representation."""
+
+        return ParsedDocument(
+            text=document.text,
+            source_format="html",
+            sections=tuple(
+                self._convert_section(section)
+                for section in document.sections
+            ),
+            links=tuple(
+                DocumentLink(
+                    target=link.url,
+                    text=link.text,
+                    link_type=self._classify_html_link(link.url),
+                )
+                for link in document.links
+            ),
+            images=tuple(
+                DocumentImage(
+                    src=image.src,
+                    alt=image.alt,
+                    title=image.title,
+                )
+                for image in document.images
+            ),
+            lists=tuple(
+                self._convert_list(item)
+                for item in document.lists
+            ),
+            tables=tuple(
+                self._convert_table(table)
+                for table in document.tables
+            ),
+            metadata=self._build_metadata(
+                content_model,
+                content_format,
+            ),
+        )
+
+    def _convert_section(self, section) -> DocumentSection:
+        """Convert a parser-specific section recursively."""
+
+        return DocumentSection(
+            title=section.title,
+            level=section.level,
+            text=section.text,
+            children=tuple(
+                self._convert_section(child)
+                for child in section.children
+            ),
+        )
+
+    def _convert_list(self, html_list) -> DocumentList:
+        """Convert a list and its nested items recursively."""
+
+        return DocumentList(
+            ordered=html_list.ordered,
+            items=tuple(
+                DocumentListItem(
+                    text=item.text,
+                    children=tuple(
+                        self._convert_list(child)
+                        for child in item.children
+                    ),
+                )
+                for item in html_list.items
+            ),
+        )
+
+    def _convert_table(self, html_table) -> DocumentTable:
+        """Convert a table while preserving its row and cell structure."""
+
+        return DocumentTable(
+            rows=tuple(
+                DocumentTableRow(
+                    cells=tuple(
+                        DocumentTableCell(
+                            text=cell.text,
+                            is_header=cell.is_header,
+                            colspan=cell.colspan,
+                            rowspan=cell.rowspan,
+                        )
+                        for cell in row.cells
+                    )
+                )
+                for row in html_table.rows
+            )
+        )
+
+    def _classify_html_link(self, url: str) -> DocumentLinkType:
+        """Classify relative links as internal and absolute links as external."""
+
+        parsed = urlsplit(url)
+
+        if parsed.scheme or parsed.netloc:
+            return "external"
+
+        return "internal"
+
+    def _build_metadata(
+        self,
+        content_model: str | None,
+        content_format: str | None,
+    ) -> dict[str, object]:
+        """Preserve the original format metadata."""
+
+        return {
+            "content_model": content_model,
+            "content_format": content_format,
+        }
+
+
+
+========================================
+ARQUIVO: processors\chunker.py
+========================================
+
+
+from dataclasses import dataclass
+import re
+
+import tiktoken
+
+from app.ingestion.parsers.document_models import (
+    DocumentSection,
+    ParsedDocument,
+)
+
+
+@dataclass(frozen=True)
+class TextChunk:
+    content: str
+    chunk_index: int
+    section_path: tuple[str, ...]
+    token_count: int
+    metadata: dict[str, object]
+
+
+class Chunker:
+    """Split normalized documents into context-aware text chunks."""
+
+    CHUNKING_VERSION = "1.0"
+    ENCODING_NAME = "cl100k_base"
+
+    def __init__(
+        self,
+        max_tokens: int = 800,
+        overlap_tokens: int = 100,
+    ) -> None:
+        if isinstance(max_tokens, bool) or not isinstance(max_tokens, int):
+            raise TypeError("max_tokens must be an integer.")
+
+        if isinstance(overlap_tokens, bool) or not isinstance(
+            overlap_tokens, int
+        ):
+            raise TypeError("overlap_tokens must be an integer.")
+
+        if max_tokens <= 0:
+            raise ValueError("max_tokens must be greater than zero.")
+
+        if overlap_tokens < 0:
+            raise ValueError("overlap_tokens cannot be negative.")
+
+        if overlap_tokens >= max_tokens:
+            raise ValueError(
+                "overlap_tokens must be smaller than max_tokens."
+            )
+
+        self.max_tokens = max_tokens
+        self.overlap_tokens = overlap_tokens
+        self.encoding = tiktoken.get_encoding(self.ENCODING_NAME)
+
+    def chunk_document(
+        self,
+        document: ParsedDocument,
+    ) -> tuple[TextChunk, ...]:
+        if not isinstance(document, ParsedDocument):
+            raise TypeError("document must be a ParsedDocument instance.")
+
+        sections = self._collect_sections(document)
+
+        if not sections:
+            sections = [((), document.text)]
+
+        chunks: list[TextChunk] = []
+
+        for section_path, text in sections:
+            if not text or not text.strip():
+                continue
+
+            section_chunks = self._chunk_text(
+                text=text,
+                section_path=section_path,
+                source_format=document.source_format,
+            )
+
+            chunks.extend(section_chunks)
+
+        return tuple(
+            TextChunk(
+                content=chunk.content,
+                chunk_index=index,
+                section_path=chunk.section_path,
+                token_count=chunk.token_count,
+                metadata=chunk.metadata,
+            )
+            for index, chunk in enumerate(chunks)
+        )
+
+    def _collect_sections(
+        self,
+        document: ParsedDocument,
+    ) -> list[tuple[tuple[str, ...], str]]:
+        """Extract introductory text and section text without duplication."""
+
+        result: list[tuple[tuple[str, ...], str]] = []
+
+        if not document.sections:
+            return result
+
+        if document.lead_text and document.lead_text.strip():
+            result.append(((), document.lead_text))
+
+        def visit(
+            sections: tuple[DocumentSection, ...],
+            parent_path: tuple[str, ...],
+        ) -> None:
+            for section in sections:
+                current_path = parent_path + (section.title,)
+
+                if section.text and section.text.strip():
+                    result.append((current_path, section.text))
+
+                visit(section.children, current_path)
+
+        visit(document.sections, ())
+
+        return result
+
+    def _chunk_text(
+        self,
+        text: str,
+        section_path: tuple[str, ...],
+        source_format: str,
+    ) -> list[TextChunk]:
+        prefix = self._build_prefix(section_path)
+        prefix_tokens = len(self._encode(prefix)) if prefix else 0
+
+        content_capacity = self.max_tokens - prefix_tokens
+
+        if content_capacity <= self.overlap_tokens:
+            raise ValueError(
+                "The section prefix is too long for the configured "
+                "token limit and overlap."
+            )
+
+        token_ids = self._encode(text)
+
+        if not token_ids:
+            return []
+
+        chunks: list[TextChunk] = []
+        start = 0
+
+        while start < len(token_ids):
+            hard_end = min(
+                start + content_capacity,
+                len(token_ids),
+            )
+
+            end = hard_end
+
+            if hard_end < len(token_ids):
+                end = self._find_preferred_boundary(
+                    token_ids=token_ids,
+                    start=start,
+                    hard_end=hard_end,
+                )
+
+            # Prevent an excessively short chunk caused by a nearby
+            # preferred boundary.
+            if end - start <= self.overlap_tokens:
+                end = hard_end
+
+            body = self.encoding.decode(token_ids[start:end])
+            content = self._add_prefix(prefix, body)
+            token_count = len(self._encode(content))
+
+            # Account for tokenization differences introduced by
+            # concatenating the contextual prefix and the body.
+            while token_count > self.max_tokens and end > start + 1:
+                end -= 1
+                body = self.encoding.decode(token_ids[start:end])
+                content = self._add_prefix(prefix, body)
+                token_count = len(self._encode(content))
+
+            if token_count > self.max_tokens:
+                raise ValueError(
+                    "Unable to produce a chunk within the configured "
+                    "token limit."
+                )
+
+            chunks.append(
+                TextChunk(
+                    content=content,
+                    chunk_index=len(chunks),
+                    section_path=section_path,
+                    token_count=token_count,
+                    metadata={
+                        "chunking_version": self.CHUNKING_VERSION,
+                        "source_format": source_format,
+                    },
+                )
+            )
+
+            if end >= len(token_ids):
+                break
+
+            next_start = end - self.overlap_tokens
+
+            # Always advance, even if a preferred boundary was found
+            # unusually close to the beginning of the current window.
+            start = max(start + 1, next_start)
+
+        return chunks
+
+    def _find_preferred_boundary(
+        self,
+        token_ids: list[int],
+        start: int,
+        hard_end: int,
+    ) -> int:
+        """Prefer paragraph, sentence and word boundaries, in that order."""
+
+        candidate_ids = token_ids[start:hard_end]
+        candidate_text = self.encoding.decode(candidate_ids)
+
+        minimum_position = len(candidate_text) * 0.5
+
+        patterns = (
+            r"\n\s*\n+",
+            r"""(?<=[.!?])(?:["')\]]*)\s+""",
+            r"\s+",
+        )
+
+        for pattern in patterns:
+            matches = list(re.finditer(pattern, candidate_text))
+
+            for match in reversed(matches):
+                if match.end() < minimum_position:
+                    continue
+
+                boundary_position = match.end()
+
+                low = start + 1
+                high = hard_end
+                best = None
+
+                while low <= high:
+                    middle = (low + high) // 2
+
+                    decoded = self.encoding.decode(
+                        token_ids[start:middle]
+                    )
+
+                    if len(decoded) <= boundary_position:
+                        best = middle
+                        low = middle + 1
+                    else:
+                        high = middle - 1
+
+                if best is not None:
+                    return best
+
+        return hard_end
+
+
+    def _build_prefix(
+        self,
+        section_path: tuple[str, ...],
+    ) -> str:
+        if not section_path:
+            return ""
+
+        hierarchy = " > ".join(section_path)
+        return f"Section: {hierarchy}"
+
+    @staticmethod
+    def _add_prefix(prefix: str, body: str) -> str:
+        if not prefix:
+            return body
+
+        return f"{prefix}\n\n{body}"
+
+    def _encode(self, text: str) -> list[int]:
+        return self.encoding.encode(
+            text,
+            disallowed_special=(),
+        )
+

@@ -1,11 +1,11 @@
-
+from copy import deepcopy
 from dataclasses import dataclass, field
+import re
 
 import mwparserfromhell
 from mwparserfromhell.nodes import Heading
 from mwparserfromhell.wikicode import Wikicode
 
-from copy import deepcopy
 
 @dataclass(frozen=True)
 class WikiLink:
@@ -64,11 +64,30 @@ class WikitextParser:
     Parses MediaWiki Wikitext into a structured document representation.
     """
 
+    MEDIA_NAMESPACES = (
+        "file:",
+        "image:",
+        "media:",
+    )
+
+    INLINE_TEMPLATE_MAP = {
+        "vanilla-inline": "Classic",
+        "bc-inline": "The Burning Crusade",
+        "wotlk-inline": "Wrath of the Lich King",
+        "cata-inline": "Cataclysm",
+        "mop-inline": "Mists of Pandaria",
+        "wod-inline": "Warlords of Draenor",
+        "legion-inline": "Legion",
+        "bfa-inline": "Battle for Azeroth",
+        "sl-inline": "Shadowlands",
+        "df-inline": "Dragonflight",
+        "tww-inline": "The War Within",
+    }
+
     def parse(self, content: str) -> WikitextDocument:
         """
         Parse Wikitext and extract its textual and structural elements.
         """
-
         if not isinstance(content, str):
             raise TypeError("Wikitext content must be a string.")
 
@@ -89,10 +108,7 @@ class WikitextParser:
                     level=level,
                 )
 
-                while (
-                    section_stack
-                    and section_stack[-1].level >= level
-                ):
+                while section_stack and section_stack[-1].level >= level:
                     section_stack.pop()
 
                 if section_stack:
@@ -120,13 +136,17 @@ class WikitextParser:
 
         for link in code.filter_wikilinks():
             target = str(link.title).strip()
+            target_cf = target.casefold()
 
-            if target.casefold().startswith("category:"):
+            if target_cf.startswith("category:"):
                 category = target.split(":", 1)[1].strip()
 
                 if category:
                     categories.append(category)
 
+                continue
+
+            if target_cf.startswith(self.MEDIA_NAMESPACES):
                 continue
 
             display_text = (
@@ -161,7 +181,7 @@ class WikitextParser:
         references = []
 
         for tag in code.filter_tags():
-            if str(tag.tag).casefold() != "ref":
+            if str(tag.tag).strip().casefold() != "ref":
                 continue
 
             name = self._get_tag_attribute(tag, "name")
@@ -214,31 +234,63 @@ class WikitextParser:
             ),
         )
 
-    @staticmethod
-    def _strip_code(nodes: list) -> str:
+    @classmethod
+    def _strip_code(cls, nodes: list) -> str:
         """
-        Extract plain text while preserving paragraph boundaries
-        and excluding reference tag contents.
+        Extract plain text while preserving paragraph boundaries,
+        removing media embeds, category links, reference tags,
+        and resolving inline templates.
         """
         if not nodes:
             return ""
 
         code = Wikicode(nodes=deepcopy(nodes))
 
+        # 1. Empty <ref> tag contents
         for tag in code.filter_tags(recursive=True):
             if str(tag.tag).strip().casefold() == "ref":
                 tag.contents = Wikicode(nodes=[])
 
-        text = code.strip_code(collapse=False)
+        # 2. Remove media embeds and category links
+        for link in list(code.filter_wikilinks(recursive=True)):
+            target_cf = str(link.title).strip().casefold()
 
-        return WikitextParser._normalize_block_text(text)
+            if (
+                target_cf.startswith(cls.MEDIA_NAMESPACES)
+                or target_cf.startswith("category:")
+            ):
+                try:
+                    code.remove(link)
+                except ValueError:
+                    pass
+
+        # 3. Resolve common inline templates before strip_code()
+        for template in list(code.filter_templates(recursive=True)):
+            tpl_name = template.name.strip_code().strip().casefold()
+
+            if tpl_name in cls.INLINE_TEMPLATE_MAP:
+                try:
+                    code.replace(template, cls.INLINE_TEMPLATE_MAP[tpl_name])
+                except ValueError:
+                    pass
+
+            elif tpl_name in {"expac", "text"} and template.has(1):
+                try:
+                    val = template.get(1).value.strip_code().strip()
+                    code.replace(template, val)
+                except ValueError:
+                    pass
+
+        text = code.strip_code(collapse=False)
+        text = re.sub(r"[ \t]{2,}", " ", text)
+
+        return cls._normalize_block_text(text)
 
     @staticmethod
     def _normalize_block_text(text: str) -> str:
         """
         Normalize whitespace without collapsing paragraph boundaries.
         """
-
         text = text.replace("\r\n", "\n").replace("\r", "\n")
 
         lines = [

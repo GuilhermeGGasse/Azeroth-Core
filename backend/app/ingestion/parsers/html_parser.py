@@ -1,5 +1,5 @@
-
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup, Comment, NavigableString, Tag
 
@@ -76,6 +76,7 @@ class HtmlDocument:
     """Represents the structured content extracted from an HTML document."""
 
     text: str
+    lead_text: str
     sections: tuple[HtmlSection, ...]
     links: tuple[HtmlLink, ...]
     images: tuple[HtmlImage, ...]
@@ -105,6 +106,20 @@ class HtmlParser:
         "button",
         "svg",
         "template",
+        "iframe",
+        "object",
+        "embed",
+        "applet",
+        "meta",
+        "link",
+    }
+
+    DANGEROUS_SCHEMES = {
+        "javascript",
+        "vbscript",
+        "data",
+        "file",
+        "about",
     }
 
     BLOCK_TEXT_TAGS = {
@@ -181,15 +196,6 @@ class HtmlParser:
     def parse(self, content: str) -> HtmlDocument:
         """
         Parse HTML content and return a structured document.
-
-        Args:
-            content: Raw HTML string.
-
-        Returns:
-            Structured HTML document.
-
-        Raises:
-            TypeError: If content is not a string.
         """
         if not isinstance(content, str):
             raise TypeError("HTML content must be a string.")
@@ -197,9 +203,12 @@ class HtmlParser:
         soup = BeautifulSoup(content, "html.parser")
         self._remove_ignored_elements(soup)
 
+        lead_text, sections = self._extract_lead_and_sections(soup)
+
         return HtmlDocument(
             text=self._extract_text(soup),
-            sections=self._extract_sections(soup),
+            lead_text=lead_text,
+            sections=sections,
             links=self._extract_links(soup),
             images=self._extract_images(soup),
             lists=self._extract_lists(soup),
@@ -210,6 +219,22 @@ class HtmlParser:
         """Remove elements that do not contribute to document content."""
         for tag in soup.find_all(self.IGNORED_TAGS):
             tag.decompose()
+
+    def _is_safe_url(self, url: str) -> bool:
+        """Validate that the URL does not use dangerous schemes."""
+        cleaned = "".join(url.split())
+        if not cleaned:
+            return False
+
+        try:
+            parsed = urlsplit(cleaned)
+        except ValueError:
+            return False
+
+        if parsed.scheme and parsed.scheme.lower() in self.DANGEROUS_SCHEMES:
+            return False
+
+        return True
 
     # ------------------------------------------------------------------
     # Text extraction
@@ -271,14 +296,15 @@ class HtmlParser:
         return " ".join(text.split())
 
     # ------------------------------------------------------------------
-    # Section extraction
+    # Section & Lead extraction
     # ------------------------------------------------------------------
 
-    def _extract_sections(
+    def _extract_lead_and_sections(
         self,
         soup: BeautifulSoup,
-    ) -> tuple[HtmlSection, ...]:
-        """Extract document sections and build their hierarchy."""
+    ) -> tuple[str, tuple[HtmlSection, ...]]:
+        """Extract introductory text before the first heading and document sections."""
+        lead_parts: list[str] = []
         root_sections: list[_HtmlSectionBuilder] = []
         stack: list[_HtmlSectionBuilder] = []
         current_section: _HtmlSectionBuilder | None = None
@@ -317,9 +343,6 @@ class HtmlParser:
                 current_section = builder
                 continue
 
-            if current_section is None:
-                continue
-
             if self._is_redundant_section_container(element):
                 continue
 
@@ -328,18 +351,26 @@ class HtmlParser:
 
             if element.name == "li":
                 text = self._extract_list_item_text(element)
+            elif element.name == "pre":
+                text = element.get_text(separator="", strip=False).strip("\r\n")
             else:
                 text = self._normalize_text(
                     element.get_text(separator="", strip=False)
                 )
 
             if text:
-                current_section.text_parts.append(text)
+                if current_section is None:
+                    lead_parts.append(text)
+                else:
+                    current_section.text_parts.append(text)
 
-        return tuple(
+        lead_text = "\n\n".join(lead_parts)
+        sections = tuple(
             self._build_section(section)
             for section in root_sections
         )
+
+        return lead_text, sections
 
     def _is_redundant_section_container(self, element: Tag) -> bool:
         """Skip div wrappers whose content is represented by child blocks."""
@@ -363,8 +394,6 @@ class HtmlParser:
                 "dd",
                 "p",
             }:
-                # Nested list items are meaningful independent entries:
-                # the parent item's text extractor excludes nested lists.
                 if element.name == "li" and parent.name == "li":
                     parent = parent.parent
                     continue
@@ -398,13 +427,17 @@ class HtmlParser:
         self,
         soup: BeautifulSoup,
     ) -> tuple[HtmlLink, ...]:
-        """Extract hyperlinks from the HTML document."""
+        """Extract safe hyperlinks from the HTML document."""
         links: list[HtmlLink] = []
 
         for tag in soup.find_all("a", href=True):
             url = tag.get("href")
 
-            if not isinstance(url, str) or not url.strip():
+            if not isinstance(url, str):
+                continue
+
+            cleaned_url = url.strip()
+            if not cleaned_url or not self._is_safe_url(cleaned_url):
                 continue
 
             text = self._normalize_text(
@@ -413,7 +446,7 @@ class HtmlParser:
 
             links.append(
                 HtmlLink(
-                    url=url.strip(),
+                    url=cleaned_url,
                     text=text or None,
                 )
             )
@@ -428,13 +461,17 @@ class HtmlParser:
         self,
         soup: BeautifulSoup,
     ) -> tuple[HtmlImage, ...]:
-        """Extract image information from the HTML document."""
+        """Extract safe image information from the HTML document."""
         images: list[HtmlImage] = []
 
         for tag in soup.find_all("img", src=True):
             src = tag.get("src")
 
-            if not isinstance(src, str) or not src.strip():
+            if not isinstance(src, str):
+                continue
+
+            cleaned_src = src.strip()
+            if not cleaned_src or not self._is_safe_url(cleaned_src):
                 continue
 
             alt = tag.get("alt")
@@ -442,7 +479,7 @@ class HtmlParser:
 
             images.append(
                 HtmlImage(
-                    src=src.strip(),
+                    src=cleaned_src,
                     alt=(
                         alt.strip()
                         if isinstance(alt, str) and alt.strip()
@@ -558,7 +595,6 @@ class HtmlParser:
             cells: list[HtmlTableCell] = []
 
             for cell_tag in row_tag.find_all(["th", "td"]):
-                # Only cells belonging to this row are included.
                 if cell_tag.find_parent("tr") is not row_tag:
                     continue
 
@@ -586,13 +622,16 @@ class HtmlParser:
 
     def _parse_cell_span(
         self,
-        value: str | None,
+        value: str | list[str] | None,
         allow_zero: bool = False,
     ) -> int:
         """Parse a table cell span attribute safely."""
+        if not isinstance(value, str):
+            return 1
+
         try:
-            span = int(value.strip()) if value is not None else 1
-        except (ValueError, AttributeError):
+            span = int(value.strip())
+        except ValueError:
             return 1
 
         if span < 0 or (span == 0 and not allow_zero):

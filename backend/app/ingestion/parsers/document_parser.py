@@ -1,14 +1,5 @@
-
 from urllib.parse import urlsplit
 
-from app.ingestion.parsers.html_parser import (
-    HtmlDocument,
-    HtmlParser,
-)
-from app.ingestion.parsers.wikitext_parser import (
-    WikitextDocument,
-    WikitextParser,
-)
 from app.ingestion.parsers.document_models import (
     DocumentCategory,
     DocumentImage,
@@ -24,6 +15,14 @@ from app.ingestion.parsers.document_models import (
     DocumentTemplate,
     ParsedDocument,
 )
+from app.ingestion.parsers.html_parser import (
+    HtmlDocument,
+    HtmlParser,
+)
+from app.ingestion.parsers.wikitext_parser import (
+    WikitextDocument,
+    WikitextParser,
+)
 
 
 class DocumentParser:
@@ -36,9 +35,15 @@ class DocumentParser:
         self,
         wikitext_parser: WikitextParser | None = None,
         html_parser: HtmlParser | None = None,
+        internal_domains: set[str] | None = None,
     ) -> None:
         self.wikitext_parser = wikitext_parser or WikitextParser()
         self.html_parser = html_parser or HtmlParser()
+        self.internal_domains = {
+            domain.strip().lower()
+            for domain in (internal_domains or set())
+            if domain.strip()
+        }
 
     def parse(
         self,
@@ -52,7 +57,6 @@ class DocumentParser:
         Format selection uses MediaWiki content_model and content_format.
         At least one recognized format identifier is required.
         """
-
         if not isinstance(content, str):
             raise TypeError("Document content must be a string.")
 
@@ -74,7 +78,6 @@ class DocumentParser:
         content_format: str | None,
     ) -> str:
         """Resolve and validate the source document format."""
-
         hints = []
 
         if content_model:
@@ -114,7 +117,6 @@ class DocumentParser:
         content_format: str | None,
     ) -> ParsedDocument:
         """Convert a WikitextDocument into the unified representation."""
-
         links = tuple(
             DocumentLink(
                 target=link.target,
@@ -171,10 +173,10 @@ class DocumentParser:
         content_format: str | None,
     ) -> ParsedDocument:
         """Convert an HtmlDocument into the unified representation."""
-
         return ParsedDocument(
             text=document.text,
             source_format="html",
+            lead_text=document.lead_text or None,
             sections=tuple(
                 self._convert_section(section)
                 for section in document.sections
@@ -211,7 +213,6 @@ class DocumentParser:
 
     def _convert_section(self, section) -> DocumentSection:
         """Convert a parser-specific section recursively."""
-
         return DocumentSection(
             title=section.title,
             level=section.level,
@@ -224,7 +225,6 @@ class DocumentParser:
 
     def _convert_list(self, html_list) -> DocumentList:
         """Convert a list and its nested items recursively."""
-
         return DocumentList(
             ordered=html_list.ordered,
             items=tuple(
@@ -241,7 +241,6 @@ class DocumentParser:
 
     def _convert_table(self, html_table) -> DocumentTable:
         """Convert a table while preserving its row and cell structure."""
-
         return DocumentTable(
             rows=tuple(
                 DocumentTableRow(
@@ -260,14 +259,16 @@ class DocumentParser:
         )
 
     def _classify_html_link(self, url: str) -> DocumentLinkType:
-        """Classify relative links as internal and absolute links as external."""
-
+        """Classify relative and same-domain links as internal, others as external."""
         parsed = urlsplit(url)
 
-        if parsed.scheme or parsed.netloc:
-            return "external"
+        if not parsed.scheme and not parsed.netloc:
+            return "internal"
 
-        return "internal"
+        if parsed.hostname and parsed.hostname.lower() in self.internal_domains:
+            return "internal"
+
+        return "external"
 
     def _build_metadata(
         self,
@@ -275,7 +276,6 @@ class DocumentParser:
         content_format: str | None,
     ) -> dict[str, object]:
         """Preserve the original format metadata."""
-
         return {
             "content_model": content_model,
             "content_format": content_format,
