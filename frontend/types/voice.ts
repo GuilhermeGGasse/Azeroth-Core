@@ -6,6 +6,26 @@ export type VoiceGenerationStatus =
   | "failed"
   | "cancelled";
 
+export const VOICE_PROVIDER = "qwen" as const;
+
+export const VOICE_MODEL =
+  "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice" as const;
+
+export const VOICE_DEFAULTS = {
+  provider: VOICE_PROVIDER,
+  model: VOICE_MODEL,
+  voiceId: "Ryan",
+  language: "English",
+} as const;
+
+export const VOICE_LANGUAGES = [
+  { value: "English", label: "English" },
+  { value: "Portuguese", label: "Português" },
+] as const;
+
+export type VoiceLanguage =
+  (typeof VOICE_LANGUAGES)[number]["value"];
+
 export interface VoiceGeneration {
   id: number;
   screenplay_id: number;
@@ -25,18 +45,23 @@ export interface VoiceGeneration {
   completed_at: string | null;
 }
 
+// Input utilizado pelo frontend.
 export interface CreateVoiceGenerationRequest {
   screenplay_id: number;
   block_index: number;
-  provider: string;
-  model: string;
   voice_id: string;
-  language: string;
+  language: VoiceLanguage;
+}
+
+// Payload efetivamente enviado ao backend.
+export interface CreateVoiceGenerationPayload
+  extends CreateVoiceGenerationRequest {
+  provider: typeof VOICE_PROVIDER;
+  model: typeof VOICE_MODEL;
 }
 
 export type CreateVoiceGenerationResponse = VoiceGeneration;
 
-// GET /voice/screenplay/{screenplay_id}
 export interface GetVoiceGenerationsByScreenplayParams {
   screenplay_id: number;
 }
@@ -45,14 +70,12 @@ export interface GetVoiceGenerationsByScreenplayResponse {
   generations: VoiceGeneration[];
 }
 
-// GET /voice/{generation_id}
 export interface GetVoiceGenerationParams {
   generation_id: number;
 }
 
 export type GetVoiceGenerationResponse = VoiceGeneration;
 
-// GET /voice/{generation_id}/audio
 export interface GetVoiceGenerationAudioParams {
   generation_id: number;
 }

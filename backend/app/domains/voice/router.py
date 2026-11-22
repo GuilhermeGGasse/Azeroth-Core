@@ -22,6 +22,8 @@ from app.domains.voice.service import (
 )
 from app.users.user import User
 
+from fastapi.responses import FileResponse, StreamingResponse
+
 
 router = APIRouter(
     prefix="/voice",
@@ -116,7 +118,52 @@ def get_voice_generations_by_screenplay(
             detail="Screenplay not found.",
         ) from exc
 
+@router.get(
+    "/screenplay/{screenplay_id}/export",
+    responses={
+        200: {"description": "Voice generations exported successfully."},
+        404: {"description": "Screenplay or audio file not found."},
+        409: {"description": "No completed audio generations available."},
+    },
+)
+def export_voice_generations(
+    screenplay_id: int,
+    service: VoiceService = Depends(get_voice_service),
+    current_user: User = Depends(get_current_user),
+) -> StreamingResponse:
+    try:
+        archive = service.export_by_screenplay_id(
+            screenplay_id=screenplay_id,
+            user_id=current_user.id,
+        )
 
+        return StreamingResponse(
+            content=archive,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="screenplay-{screenplay_id}-voice.zip"'
+                )
+            },
+        )
+
+    except VoiceScreenplayNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screenplay not found.",
+        ) from exc
+
+    except VoiceAudioFileNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+
+    except VoiceAudioNotReadyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=str(exc),
+        ) from exc
 
 
 @router.get(

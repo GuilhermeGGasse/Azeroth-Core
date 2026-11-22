@@ -15,6 +15,11 @@ from app.domains.voice.service import (
     VoiceService,
 )
 
+import json
+from pathlib import Path
+from zipfile import ZipFile
+from io import BytesIO
+
 
 # ---------------------------------------------------------------------
 # Fixtures
@@ -476,3 +481,173 @@ def test_get_audio_path_rejects_nonexistent_file(
             generation_id=200,
             user_id=5,
         )
+
+
+# ---------------------------------------------------------------------
+# Export by Screenplay
+# ---------------------------------------------------------------------
+
+
+def test_export_by_screenplay_id_success(
+    service,
+    screenplay,
+    generation,
+    tmp_path,
+):
+    first_audio = tmp_path / "voice-200.wav"
+    first_audio.write_bytes(b"first audio content")
+
+    second_audio = tmp_path / "voice-201.wav"
+    second_audio.write_bytes(b"second audio content")
+
+    generation.id = 200
+    generation.block_index = 0
+    generation.status = "completed"
+    generation.audio_path = str(first_audio)
+    generation.audio_format = "wav"
+    generation.sample_rate = 24000
+    generation.duration = 10.5
+    generation.source_text = "First narration."
+
+    second_generation = MagicMock(
+        id=201,
+        screenplay_id=100,
+        block_index=1,
+        status="completed",
+        audio_path=str(second_audio),
+        audio_format="wav",
+        sample_rate=24000,
+        duration=12.0,
+        source_text="Second narration.",
+    )
+
+    service.screenplay_repository.get_by_id.return_value = screenplay
+
+    service.voice_repository.get_by_screenplay_id.return_value = [
+        second_generation,
+        generation,
+    ]
+
+    result = service.export_by_screenplay_id(
+        screenplay_id=100,
+        user_id=5,
+    )
+
+    assert isinstance(result, BytesIO)
+
+    with ZipFile(result, "r") as archive:
+        assert archive.namelist() == [
+            "audio/block_000.wav",
+            "audio/block_001.wav",
+            "manifest.json",
+        ]
+
+        assert archive.read(
+            "audio/block_000.wav"
+        ) == b"first audio content"
+
+        assert archive.read(
+            "audio/block_001.wav"
+        ) == b"second audio content"
+
+        manifest = json.loads(
+            archive.read("manifest.json")
+        )
+
+        assert manifest["screenplay_id"] == 100
+        assert manifest["total_audio_files"] == 2
+
+        assert manifest["generations"][0]["generation_id"] == 200
+        assert manifest["generations"][1]["generation_id"] == 201
+
+
+def test_export_by_screenplay_id_excludes_incomplete_generations(
+    service,
+    screenplay,
+    generation,
+    tmp_path,
+):
+    audio_file = tmp_path / "voice-200.wav"
+    audio_file.write_bytes(b"completed audio")
+
+    generation.status = "completed"
+    generation.audio_path = str(audio_file)
+    generation.id = 200
+    generation.block_index = 0
+    generation.audio_format = "wav"
+    generation.sample_rate = 24000
+    generation.duration = 10.5
+    generation.source_text = "Completed narration."
+
+    incomplete_generation = MagicMock(
+        id=201,
+        block_index=1,
+        status="processing",
+        audio_path=None,
+    )
+
+    service.screenplay_repository.get_by_id.return_value = screenplay
+
+    service.voice_repository.get_by_screenplay_id.return_value = [
+        generation,
+        incomplete_generation,
+    ]
+
+    result = service.export_by_screenplay_id(
+        screenplay_id=100,
+        user_id=5,
+    )
+
+    with ZipFile(result, "r") as archive:
+        assert archive.namelist() == [
+            "audio/block_000.wav",
+            "manifest.json",
+        ]
+
+
+def test_export_by_screenplay_id_rejects_empty_generations(
+    service,
+    screenplay,
+):
+    service.screenplay_repository.get_by_id.return_value = screenplay
+    service.voice_repository.get_by_screenplay_id.return_value = []
+
+    with pytest.raises(VoiceAudioNotReadyError):
+        service.export_by_screenplay_id(
+            screenplay_id=100,
+            user_id=5,
+        )
+
+
+def test_export_by_screenplay_id_rejects_missing_audio_file(
+    service,
+    screenplay,
+    generation,
+    tmp_path,
+):
+    generation.status = "completed"
+    generation.audio_path = str(tmp_path / "missing.wav")
+
+    service.screenplay_repository.get_by_id.return_value = screenplay
+    service.voice_repository.get_by_screenplay_id.return_value = [
+        generation
+    ]
+
+    with pytest.raises(VoiceAudioFileNotFoundError):
+        service.export_by_screenplay_id(
+            screenplay_id=100,
+            user_id=5,
+        )
+
+def test_export_by_screenplay_id_rejects_missing_screenplay(
+    service,
+):
+    service.screenplay_repository.get_by_id.return_value = None
+
+    with pytest.raises(VoiceScreenplayNotFoundError):
+        service.export_by_screenplay_id(
+            screenplay_id=100,
+            user_id=5,
+        )
+
+    service.voice_repository.get_by_screenplay_id.assert_not_called()

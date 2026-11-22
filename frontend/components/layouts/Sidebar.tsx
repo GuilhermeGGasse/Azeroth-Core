@@ -12,6 +12,7 @@ import {
   Mic,
   BookOpen,
   X,
+  Captions,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -49,6 +50,11 @@ const navigationItems = [
     label: "Voice",
     href: "/voice",
     icon: Mic,
+  },
+  {
+    label: "Captions",
+    href: "/caption",
+    icon: Captions,
   },
 ];
 
@@ -132,10 +138,9 @@ export default function Sidebar({
                 className={`
                   flex items-center gap-3 rounded-lg px-3 py-2.5
                   text-sm font-medium transition-colors
-                  ${
-                    isActive
-                      ? "bg-amber-500/10 text-amber-400"
-                      : "text-gray-400 hover:bg-white/5 hover:text-white"
+                  ${isActive
+                    ? "bg-amber-500/10 text-amber-400"
+                    : "text-gray-400 hover:bg-white/5 hover:text-white"
                   }
                 `}
               >

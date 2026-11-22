@@ -9,6 +9,10 @@ from app.domains.voice.repository import VoiceRepository
 from app.domains.voice.schema import VoiceGenerationCreate
 from app.domains.voice.voice import VoiceGeneration
 
+import json
+from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
+
 
 class VoiceScreenplayNotFoundError(Exception):
     """Raised when a screenplay does not exist or is not accessible."""
@@ -195,3 +199,95 @@ class VoiceService:
             screenplay_id=screenplay_id,
             user_id=user_id,
         )
+
+    def export_by_screenplay_id(
+        self,
+        screenplay_id: int,
+        user_id: int,
+    ) -> BytesIO:
+        """Export completed voice generations as a ZIP archive."""
+
+        # 1. Validate screenplay ownership and retrieve generations.
+        generations = self.get_by_screenplay_id(
+            screenplay_id=screenplay_id,
+            user_id=user_id,
+        )
+
+        # 2. Select completed generations.
+        completed_generations = sorted(
+            (
+                generation
+                for generation in generations
+                if generation.status == "completed"
+            ),
+            key=lambda generation: generation.block_index,
+        )
+
+        if not completed_generations:
+            raise VoiceAudioNotReadyError(
+                "No completed voice generations available for export."
+            )
+
+        # 3. Create the ZIP archive in memory.
+        archive_buffer = BytesIO()
+        manifest = []
+
+        with ZipFile(
+            archive_buffer,
+            mode="w",
+            compression=ZIP_DEFLATED,
+        ) as archive:
+
+            for generation in completed_generations:
+
+                if not generation.audio_path:
+                    raise VoiceAudioFileNotFoundError(
+                        f"Audio file unavailable for generation {generation.id}."
+                    )
+
+                audio_path = Path(generation.audio_path)
+
+                if not audio_path.is_file():
+                    raise VoiceAudioFileNotFoundError(
+                        f"Audio file unavailable for generation {generation.id}."
+                    )
+
+                filename = f"block_{generation.block_index:03d}.wav"
+                archive_path = f"audio/{filename}"
+
+                # Add audio file to archive.
+                archive.write(
+                    audio_path,
+                    arcname=archive_path,
+                )
+
+                # Collect generation metadata.
+                manifest.append({
+                    "generation_id": generation.id,
+                    "block_index": generation.block_index,
+                    "filename": filename,
+                    "audio_format": generation.audio_format,
+                    "sample_rate": generation.sample_rate,
+                    "duration": generation.duration,
+                    "source_text": generation.source_text,
+                })
+
+            # 4. Add manifest.
+            manifest_data = {
+                "screenplay_id": screenplay_id,
+                "total_audio_files": len(manifest),
+                "generations": manifest,
+            }
+
+            archive.writestr(
+                "manifest.json",
+                json.dumps(
+                    manifest_data,
+                    ensure_ascii=False,
+                    indent=4,
+                ),
+            )
+
+        archive_buffer.seek(0)
+
+        return archive_buffer

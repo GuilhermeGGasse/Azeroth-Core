@@ -9,6 +9,7 @@ import { researchService } from "@/services/research.service";
 import { ideaService } from "@/services/idea.service";
 import { screenplayService } from "@/services/screenplay.service";
 import { voiceService } from "@/services/voice.service";
+import type { VoiceLanguage } from "@/types/voice";
 
 interface LogEntry {
   label: string;
@@ -46,7 +47,7 @@ export default function TestPage() {
   const [provider, setProvider] = useState("qwen");
   const [model, setModel] = useState("Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice");
   const [voiceId, setVoiceId] = useState("Ryan");
-  const [language, setLanguage] = useState("Portuguese");
+  const [language, setLanguage] = useState<VoiceLanguage>("English");
   const [blockIndex, setBlockIndex] = useState("0");
   const [audioUrl, setAudioUrl] = useState("");
 
@@ -345,13 +346,13 @@ export default function TestPage() {
       <section className="space-y-4 rounded-lg border p-5">
         <h2 className="text-xl font-semibold">4. Ideias</h2>
         <Field label="ID da pesquisa (opcional)">
-        <input
+          <input
             type="number"
             value={researchId}
             onChange={(event) => setResearchId(event.target.value)}
             className="input"
             placeholder="Deixe vazio para geração baseada no projeto"
-        />
+          />
         </Field>
 
         <Field label="Instrução adicional para geração">
@@ -530,20 +531,22 @@ export default function TestPage() {
           <Field label="Idioma">
             <input
               value={language}
-              onChange={(event) => setLanguage(event.target.value)}
+              onChange={(event) =>
+                setLanguage(event.target.value as VoiceLanguage)
+              }
               className="input"
             />
           </Field>
 
-        <Field label="ID do roteiro">
+          <Field label="ID do roteiro">
             <input
-                type="number"
-                value={screenplayId}
-                onChange={(event) => setScreenplayId(event.target.value)}
-                className="input"
-                placeholder="ID do roteiro gerado"
+              type="number"
+              value={screenplayId}
+              onChange={(event) => setScreenplayId(event.target.value)}
+              className="input"
+              placeholder="ID do roteiro gerado"
             />
-            </Field>
+          </Field>
 
           <Field label="Índice do bloco">
             <input
@@ -573,10 +576,8 @@ export default function TestPage() {
                 voiceService.generate({
                   screenplay_id: requireId(screenplayId, "ID de roteiro"),
                   block_index: Number(blockIndex),
-                  provider,
-                  model,
                   voice_id: voiceId,
-                  language,
+                  language: language as VoiceLanguage,
                 })
               );
 

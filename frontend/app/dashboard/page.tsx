@@ -8,6 +8,7 @@ import {
   Lightbulb,
   FileText,
   Mic,
+  Captions,
   ArrowRight,
   Plus,
   BookOpen,
@@ -46,6 +47,12 @@ const shortcuts = [
     description: "Gere narrações para seus roteiros.",
     href: "/voice",
     icon: Mic,
+  },
+  {
+    title: "Legendas",
+    description: "Gere legendas para suas narrações.",
+    href: "/caption",
+    icon: Captions,
   },
 ];
 

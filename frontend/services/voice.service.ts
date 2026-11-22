@@ -1,9 +1,15 @@
 
 import { api } from "./api";
 
+import {
+  VOICE_PROVIDER,
+  VOICE_MODEL,
+} from "@/types/voice";
+
 import type {
   VoiceGeneration,
   CreateVoiceGenerationRequest,
+  CreateVoiceGenerationPayload,
   CreateVoiceGenerationResponse,
   GetVoiceGenerationsByScreenplayParams,
   GetVoiceGenerationsByScreenplayResponse,
@@ -16,9 +22,15 @@ export const voiceService = {
   async generate(
     data: CreateVoiceGenerationRequest
   ): Promise<CreateVoiceGenerationResponse> {
+    const payload: CreateVoiceGenerationPayload = {
+      ...data,
+      provider: VOICE_PROVIDER,
+      model: VOICE_MODEL,
+    };
+
     const response = await api.post<VoiceGeneration>(
       "/voice/generate",
-      data
+      payload
     );
 
     return response.data;
@@ -49,6 +61,19 @@ export const voiceService = {
   ): Promise<Blob> {
     const response = await api.get<Blob>(
       `/voice/${params.generation_id}/audio`,
+      {
+        responseType: "blob",
+      }
+    );
+
+    return response.data;
+  },
+
+  async exportByScreenplay(
+    params: GetVoiceGenerationsByScreenplayParams
+  ): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/voice/screenplay/${params.screenplay_id}/export`,
       {
         responseType: "blob",
       }

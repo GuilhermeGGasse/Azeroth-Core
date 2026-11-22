@@ -20,6 +20,7 @@ from app.domains.voice.service import (
     VoiceGenerationNotFoundError,
     VoiceScreenplayNotFoundError,
 )
+from io import BytesIO
 
 
 # ----------------------------------------------------------------------
@@ -467,3 +468,93 @@ class TestVoiceRouterRetrieval:
             "Generated audio file not found."
         )
 
+# ----------------------------------------------------------------------
+# Export
+# ----------------------------------------------------------------------
+
+
+class TestVoiceRouterExport:
+
+    def test_export_voice_generations_by_screenplay(
+        self,
+        client,
+        mock_service,
+    ):
+        archive = BytesIO(b"fake zip archive")
+
+        mock_service.export_by_screenplay_id.return_value = archive
+
+        response = client.get("/voice/screenplay/10/export")
+
+        assert response.status_code == 200
+        assert response.content == b"fake zip archive"
+        assert response.headers["content-type"] == "application/zip"
+        assert (
+            response.headers["content-disposition"]
+            == 'attachment; filename="screenplay-10-voice.zip"'
+        )
+
+        mock_service.export_by_screenplay_id.assert_called_once_with(
+            screenplay_id=10,
+            user_id=1,
+        )
+
+    def test_export_voice_generations_without_authentication(
+        self,
+        app,
+        client,
+        mock_service,
+    ):
+        app.dependency_overrides.pop(get_current_user)
+
+        response = client.get("/voice/screenplay/10/export")
+
+        assert response.status_code == 401
+        mock_service.export_by_screenplay_id.assert_not_called()
+
+    def test_export_voice_generations_with_nonexistent_screenplay(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.export_by_screenplay_id.side_effect = (
+            VoiceScreenplayNotFoundError(
+                "Screenplay not found."
+            )
+        )
+
+        response = client.get("/voice/screenplay/999999/export")
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Screenplay not found."
+
+    def test_export_voice_generations_without_completed_audio(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.export_by_screenplay_id.side_effect = (
+            VoiceAudioNotReadyError(
+                "No completed voice generations available for export."
+            )
+        )
+
+        response = client.get("/voice/screenplay/10/export")
+
+        assert response.status_code == 409
+
+    def test_export_voice_generations_with_missing_audio_file(
+        self,
+        client,
+        mock_service,
+    ):
+        mock_service.export_by_screenplay_id.side_effect = (
+            VoiceAudioFileNotFoundError(
+                "Audio file unavailable."
+            )
+        )
+
+        response = client.get("/voice/screenplay/10/export")
+
+        assert response.status_code == 404
+        assert response.json()["detail"] == "Audio file unavailable."
