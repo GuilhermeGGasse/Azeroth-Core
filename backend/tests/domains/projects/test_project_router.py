@@ -1,17 +1,19 @@
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 import uuid
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.auth.dependencies import get_current_user
 from app.core.security import create_access_token
 from app.database.connection import get_db
 from app.domains.projects.project import Project
 from app.domains.projects.router import router
 from app.users.user import User
+
+
+from app.auth.auth_session import AuthSession
 
 
 # ----------------------------------------------------------------------
@@ -82,25 +84,37 @@ def client(app):
 
 
 @pytest.fixture
-def auth_headers(project_owner):
+def auth_headers(project_owner, db_session):
+    auth_session = AuthSession(
+        user_id=project_owner.id,
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+    )
+    db_session.add(auth_session)
+    db_session.flush()
+
     token = create_access_token(
         subject=str(project_owner.id),
+        session_id=str(auth_session.id),
     )
 
-    return {
-        "Authorization": f"Bearer {token}",
-    }
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
-def another_auth_headers(another_user):
+def another_user_headers(another_user, db_session):
+    auth_session = AuthSession(
+        user_id=another_user.id,
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+    )
+    db_session.add(auth_session)
+    db_session.flush()
+
     token = create_access_token(
         subject=str(another_user.id),
+        session_id=str(auth_session.id),
     )
 
-    return {
-        "Authorization": f"Bearer {token}",
-    }
+    return {"Authorization": f"Bearer {token}"}
 
 
 # ----------------------------------------------------------------------
@@ -211,12 +225,12 @@ def test_gets_project_by_id(
 
 def test_returns_404_for_another_users_project(
     client,
-    another_auth_headers,
+    another_user_headers,
     existing_project,
 ):
     response = client.get(
         f"/projects/{existing_project.id}",
-        headers=another_auth_headers,
+        headers=another_user_headers,
     )
 
     assert response.status_code == 404
@@ -253,13 +267,13 @@ def test_updates_project(
 
 def test_rejects_update_of_another_users_project(
     client,
-    another_auth_headers,
+    another_user_headers,
     existing_project,
 ):
     response = client.patch(
         f"/projects/{existing_project.id}",
         json={"name": "Unauthorized Update"},
-        headers=another_auth_headers,
+        headers=another_user_headers,
     )
 
     assert response.status_code == 404
@@ -300,12 +314,12 @@ def test_deletes_project(
 
 def test_rejects_deletion_of_another_users_project(
     client,
-    another_auth_headers,
+    another_user_headers,
     existing_project,
 ):
     response = client.delete(
         f"/projects/{existing_project.id}",
-        headers=another_auth_headers,
+        headers=another_user_headers,
     )
 
     assert response.status_code == 404
@@ -355,6 +369,7 @@ def test_rejects_invalid_token(client):
 def test_rejects_expired_token(client, project_owner):
     expired_token = create_access_token(
         subject=str(project_owner.id),
+        session_id=str(uuid.uuid4()),
         expires_delta=timedelta(seconds=-1),
     )
 

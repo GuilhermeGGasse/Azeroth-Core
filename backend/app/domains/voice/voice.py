@@ -122,3 +122,7 @@ class VoiceGeneration(Base):
     screenplay: Mapped["Screenplay"] = relationship(
         back_populates="voice_generations",
     )
+    caption_generations: Mapped[list["CaptionGeneration"]] = relationship(
+        back_populates="voice_generation",
+        cascade="all, delete-orphan",
+    )

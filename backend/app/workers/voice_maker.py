@@ -2,7 +2,7 @@
 """Background worker for voice generation tasks."""
 
 import logging
-import time
+from threading import Event
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable
@@ -52,6 +52,7 @@ class VoiceMaker:
         self.poll_interval = poll_interval
         self.processing_timeout_seconds = processing_timeout_seconds
         self.max_attempts = max_attempts
+        self._stop_event = Event()
 
     def _claim_next_generation(self) -> dict | None:
         """Recover stale tasks and claim one queued generation."""
@@ -234,24 +235,28 @@ class VoiceMaker:
 
         return True
 
+    def stop(self) -> None:
+        """Request a graceful shutdown after the current task finishes."""
+        self._stop_event.set()
+
     def run_forever(self) -> None:
-        """Continuously process queued generations."""
+        """Continuously process queued generations until stop is requested."""
 
         logger.info("VoiceMaker worker started.")
 
-        while True:
-            try:
-                processed = self.process_next()
+        try:
+            while not self._stop_event.is_set():
+                try:
+                    processed = self.process_next()
 
-                if not processed:
-                    time.sleep(self.poll_interval)
+                    if not processed:
+                        self._stop_event.wait(self.poll_interval)
 
-            except KeyboardInterrupt:
-                logger.info("VoiceMaker worker stopped.")
-                break
+                except Exception:
+                    logger.exception(
+                        "Unexpected VoiceMaker worker error."
+                    )
+                    self._stop_event.wait(self.poll_interval)
 
-            except Exception:
-                logger.exception(
-                    "Unexpected VoiceMaker worker error."
-                )
-                time.sleep(self.poll_interval)
+        finally:
+            logger.info("VoiceMaker worker stopped.")

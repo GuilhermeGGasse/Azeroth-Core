@@ -1,6 +1,6 @@
 """Editorial and technical guidelines for voice generation."""
 
-DEFAULT_LANGUAGE = "Portuguese"
+DEFAULT_LANGUAGE = "English"
 
 NARRATION_STYLE = (
     "Formal, serious, educational, and accessible.",

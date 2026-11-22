@@ -13,6 +13,10 @@ from app.domains.researches.research import Research
 from app.domains.researches.router import router
 from app.users.user import User
 
+from datetime import datetime, timedelta, timezone
+
+from app.auth.auth_session import AuthSession
+
 
 @pytest.fixture
 def project_owner(db_session):
@@ -66,21 +70,37 @@ def client(db_session):
 
 
 @pytest.fixture
-def auth_headers(project_owner):
-    token = create_access_token(subject=str(project_owner.id))
+def auth_headers(project_owner, db_session):
+    auth_session = AuthSession(
+        user_id=project_owner.id,
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+    )
+    db_session.add(auth_session)
+    db_session.flush()
 
-    return {
-        "Authorization": f"Bearer {token}",
-    }
+    token = create_access_token(
+        subject=str(project_owner.id),
+        session_id=str(auth_session.id),
+    )
+
+    return {"Authorization": f"Bearer {token}"}
 
 
 @pytest.fixture
-def another_user_headers(another_user):
-    token = create_access_token(subject=str(another_user.id))
+def another_user_headers(another_user, db_session):
+    auth_session = AuthSession(
+        user_id=another_user.id,
+        expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+    )
+    db_session.add(auth_session)
+    db_session.flush()
 
-    return {
-        "Authorization": f"Bearer {token}",
-    }
+    token = create_access_token(
+        subject=str(another_user.id),
+        session_id=str(auth_session.id),
+    )
+
+    return {"Authorization": f"Bearer {token}"}
 
 
 def make_research(
