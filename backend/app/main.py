@@ -17,6 +17,7 @@ from app.domains.voice.router import router as voices_router
 from app.workers.caption_maker import CaptionMaker
 from app.workers.research_worker import ResearchWorker
 from app.workers.voice_maker import VoiceMaker
+from app.domains.caption.router import router as captions_router
 
 
 logger = logging.getLogger(__name__)
@@ -110,6 +111,7 @@ app.include_router(researches_router)
 app.include_router(ideas_router)
 app.include_router(screenplays_router)
 app.include_router(voices_router)
+app.include_router(captions_router)
 
 
 # Health check
