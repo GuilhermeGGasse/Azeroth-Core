@@ -24,6 +24,7 @@ class ScreenplayGenerator:
         section_title: str,
         section_summary: str,
         knowledge_context: str,
+        previous_content_context: str = "",
         research_query: str | None = None,
         research_result: str | None = None,
     ) -> ScreenplayGeneratedContent:
@@ -34,6 +35,7 @@ class ScreenplayGenerator:
             section_title=section_title,
             section_summary=section_summary,
             knowledge_context=knowledge_context,
+            previous_content_context=previous_content_context,
             research_query=research_query,
             research_result=research_result,
         )

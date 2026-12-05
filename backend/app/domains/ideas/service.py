@@ -1,4 +1,6 @@
 
+import logging
+
 from sqlalchemy.orm import Session
 
 from app.domains.ideas.idea import Idea
@@ -14,6 +16,19 @@ from app.orchestrate.context.context_builder import ContextBuilder
 from app.orchestrate.editorial.idea_generator import IdeaGenerator
 from app.orchestrate.generation.generator import Generator
 from app.orchestrate.retrieval.knowledge_retriever import KnowledgeRetriever
+
+logger = logging.getLogger("azeroth_core.idea_retrieval")
+logger.setLevel(logging.INFO)
+logger.propagate = False
+
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    handler.setFormatter(
+        logging.Formatter(
+            "\n[IDEA RETRIEVAL] %(asctime)s - %(message)s"
+        )
+    )
+    logger.addHandler(handler)
 
 
 class ProjectNotFoundError(Exception):
@@ -115,21 +130,67 @@ class IdeaService:
                         "Research must be completed and have a result."
                     )
 
-            # 4. Build the retrieval query.
-            retrieval_query = self._build_retrieval_query(
+            # 4. Build complementary retrieval queries.
+            retrieval_queries = self._build_retrieval_queries(
                 project_name=project.name,
                 research_query=research.query if research else None,
                 generation_prompt=data.generation_prompt,
             )
+            
+            logger.info(
+                "\n%s\nRETRIEVAL QUERIES\n%s",
+                "=" * 80,
+                "\n\n".join(
+                    f"[QUERY {index}]\n{query}"
+                    for index, query in enumerate(retrieval_queries, start=1)
+                ),
+            )
 
             # 5. Retrieve Warcraft knowledge.
-            retrieved_chunks = await self.knowledge_retriever.retrieve(
-                retrieval_query
+            retrieved_chunks = await self.knowledge_retriever.retrieve_many(
+                retrieval_queries,
+                top_k=8,
             )
+            
+            logger.info(
+                "\n%s\nRETRIEVED CHUNKS: %s\n%s",
+                "=" * 80,
+                len(retrieved_chunks),
+                "=" * 80,
+            )
+
+            for index, chunk in enumerate(retrieved_chunks, start=1):
+                logger.info(
+                    "\n[CHUNK %s]\n"
+                    "Chunk ID: %s\n"
+                    "Revision ID: %s\n"
+                    "Source: %s\n"
+                    "Source key: %s\n"
+                    "Section: %s\n"
+                    "Similarity: %.4f\n"
+                    "URL: %s\n"
+                    "Content:\n%s",
+                    index,
+                    chunk.chunk_id,
+                    chunk.revision_id,
+                    chunk.source_title,
+                    chunk.source_key,
+                    " > ".join(chunk.section_path) or "Not specified",
+                    chunk.similarity,
+                    chunk.source_url or "Not available",
+                    chunk.content,
+                )
 
             # 6. Build the editorial knowledge context.
             knowledge_context = self.context_builder.build(
                 retrieved_chunks
+            )
+            
+            logger.info(
+                "\n%s\nFINAL KNOWLEDGE CONTEXT\n%s\n%s",
+                "=" * 80,
+                knowledge_context,
+                "=" * 80,
             )
 
             # 7. Generate the structured idea.
@@ -195,6 +256,43 @@ class IdeaService:
             parts.append(generation_prompt)
 
         return "\n".join(parts)
+    
+    @classmethod
+    def _build_retrieval_queries(
+        cls,
+        project_name: str,
+        research_query: str | None,
+        generation_prompt: str | None,
+    ) -> list[str]:
+        """
+        Builds complementary queries to retrieve broader editorial
+        knowledge about the requested subject.
+        """
+
+        base_query = cls._build_retrieval_query(
+            project_name=project_name,
+            research_query=research_query,
+            generation_prompt=generation_prompt,
+        )
+
+        return [
+            base_query,
+            (
+                f"{base_query}\n"
+                "Historical origins and background, initial circumstances, "
+                "founding events and early development."
+            ),
+            (
+                f"{base_query}\n"
+                "Chronological history, major events, conflicts, "
+                "turning points, important decisions, causes and consequences."
+            ),
+            (
+                f"{base_query}\n"
+                "Important characters, factions, relationships, motivations, "
+                "roles and their influence on the historical events."
+            ),
+        ]
 
     async def close(self) -> None:
         """Closes resources owned by this service."""

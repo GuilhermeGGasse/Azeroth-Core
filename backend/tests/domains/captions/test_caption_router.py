@@ -15,8 +15,12 @@ from app.domains.caption.service import (
     CaptionGenerationNotFoundError,
     CaptionVoiceGenerationNotFoundError,
     CaptionVoiceNotCompletedError,
+    CaptionScreenplayNotFoundError,
+    CaptionExportNotReadyError,
 )
 
+from io import BytesIO
+from zipfile import ZipFile
 
 # ----------------------------------------------------------------------
 # Test application and fixtures
@@ -346,3 +350,102 @@ class TestCaptionRouterRetrieval:
 
         assert response.status_code == 401
         mock_service.get_by_id.assert_not_called()
+
+
+    # ----------------------------------------------------------------------
+    # Export
+    # ----------------------------------------------------------------------
+
+
+    class TestCaptionRouterExport:
+
+        def test_export_screenplay_captions(
+            self,
+            client,
+            mock_service,
+        ):
+            archive_buffer = BytesIO()
+
+            with ZipFile(archive_buffer, "w") as archive:
+                archive.writestr(
+                    "captions/block_000.srt",
+                    "1\n00:00:00,000 --> 00:00:02,000\nTest caption.\n",
+                )
+                archive.writestr(
+                    "manifest.json",
+                    '{"screenplay_id": 358, "total_caption_files": 1}',
+                )
+
+            archive_buffer.seek(0)
+            mock_service.export_by_screenplay_id.return_value = archive_buffer
+
+            response = client.get("/caption/screenplay/358/export")
+
+            assert response.status_code == 200
+            assert response.headers["content-type"] == "application/zip"
+            assert response.headers["content-disposition"] == (
+                'attachment; filename="screenplay-358-captions.zip"'
+            )
+
+            with ZipFile(BytesIO(response.content)) as archive:
+                assert "captions/block_000.srt" in archive.namelist()
+                assert "manifest.json" in archive.namelist()
+
+                srt_content = archive.read(
+                    "captions/block_000.srt"
+                ).decode("utf-8")
+
+            assert "Test caption." in srt_content
+
+            mock_service.export_by_screenplay_id.assert_called_once_with(
+                screenplay_id=358,
+                user_id=1,
+            )
+
+        def test_export_nonexistent_screenplay(
+            self,
+            client,
+            mock_service,
+        ):
+            mock_service.export_by_screenplay_id.side_effect = (
+                CaptionScreenplayNotFoundError(
+                    "Screenplay not found."
+                )
+            )
+
+            response = client.get("/caption/screenplay/999999/export")
+
+            assert response.status_code == 404
+            assert response.json()["detail"] == "Screenplay not found."
+
+        def test_export_when_captions_are_not_ready(
+            self,
+            client,
+            mock_service,
+        ):
+            mock_service.export_by_screenplay_id.side_effect = (
+                CaptionExportNotReadyError(
+                    "No completed captions available for export."
+                )
+            )
+
+            response = client.get("/caption/screenplay/358/export")
+
+            assert response.status_code == 409
+            assert response.json()["detail"] == (
+                "No completed captions available for export."
+            )
+
+        def test_export_without_authentication(
+            self,
+            app,
+            client,
+            mock_service,
+        ):
+            app.dependency_overrides.pop(get_current_user)
+
+            response = client.get("/caption/screenplay/358/export")
+
+            assert response.status_code == 401
+
+            mock_service.export_by_screenplay_id.assert_not_called()

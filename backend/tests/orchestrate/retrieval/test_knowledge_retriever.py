@@ -6,6 +6,8 @@ import pytest
 from app.orchestrate.retrieval.knowledge_retriever import KnowledgeRetriever
 from app.orchestrate.schemas.retrieval import RetrievedChunk
 
+from dataclasses import replace
+
 
 @pytest.fixture
 def embedding_generator():
@@ -199,3 +201,129 @@ async def test_propagates_vector_retrieval_errors(
         await retriever.retrieve("Warcraft history")
 
     embedding_generator.generate_query.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_retrieve_many_uses_all_queries(
+    retriever,
+    embedding_generator,
+    vector_retriever,
+    retrieved_chunk,
+):
+    queries = [
+        "Thrall origins",
+        "Thrall history",
+        "Thrall major events",
+    ]
+
+    vector_retriever.retrieve.return_value = [retrieved_chunk]
+
+    result = await retriever.retrieve_many(queries)
+
+    assert embedding_generator.generate_query.await_count == 3
+    assert vector_retriever.retrieve.call_count == 3
+
+    for call in vector_retriever.retrieve.call_args_list:
+        assert call.kwargs["top_k"] == 8
+
+    assert result == [retrieved_chunk]
+
+
+@pytest.mark.asyncio
+async def test_retrieve_many_deduplicates_chunks(
+    retriever,
+    vector_retriever,
+    retrieved_chunk,
+):
+    duplicate = replace(
+        retrieved_chunk,
+        similarity=0.95,
+    )
+
+    vector_retriever.retrieve.side_effect = [
+        [retrieved_chunk],
+        [duplicate],
+    ]
+
+    result = await retriever.retrieve_many(
+        ["Query one", "Query two"]
+    )
+
+    assert len(result) == 1
+    assert result[0].similarity == 0.95
+
+
+@pytest.mark.asyncio
+async def test_retrieve_many_orders_by_similarity(
+    retriever,
+    vector_retriever,
+    retrieved_chunk,
+):
+    lower = replace(
+        retrieved_chunk,
+        chunk_id="chunk-lower",
+        similarity=0.60,
+    )
+
+    higher = replace(
+        retrieved_chunk,
+        chunk_id="chunk-higher",
+        similarity=0.95,
+    )
+
+    vector_retriever.retrieve.side_effect = [
+        [lower],
+        [higher],
+    ]
+
+    result = await retriever.retrieve_many(
+        ["Query one", "Query two"]
+    )
+
+    assert [chunk.similarity for chunk in result] == [
+        0.95,
+        0.60,
+    ]
+
+
+@pytest.mark.asyncio
+async def test_retrieve_many_handles_empty_results(
+    retriever,
+    vector_retriever,
+):
+    vector_retriever.retrieve.side_effect = [
+        [],
+        [],
+    ]
+
+    result = await retriever.retrieve_many(
+        ["Query one", "Query two"]
+    )
+
+    assert result == []
+
+
+@pytest.mark.asyncio
+async def test_retrieve_many_rejects_invalid_query(
+    retriever,
+    embedding_generator,
+    vector_retriever,
+):
+    with pytest.raises(ValueError, match="Query cannot be empty"):
+        await retriever.retrieve_many(
+            ["Valid query", " "]
+        )
+
+    embedding_generator.generate_query.assert_not_awaited()
+    vector_retriever.retrieve.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_retrieve_many_rejects_invalid_top_k(
+    retriever,
+):
+    with pytest.raises(ValueError, match="top_k"):
+        await retriever.retrieve_many(
+            ["Warcraft history"],
+            top_k=0,
+        )

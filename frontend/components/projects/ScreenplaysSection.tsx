@@ -1,13 +1,15 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Document, HeadingLevel, Packer, Paragraph, TextRun } from "docx";
 import {
   AlertCircle,
   Check,
   ChevronDown,
   ChevronUp,
   Clapperboard,
+  FileDown,
   Loader2,
   Plus,
   RefreshCw,
@@ -59,9 +61,46 @@ export default function ScreenplaySection({
   const [isGenerating, setIsGenerating] = useState(false);
   const [updatingId, setUpdatingId] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [exportingIdeaId, setExportingIdeaId] = useState<number | null>(null);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [sortMode, setSortMode] = useState<"recent" | "original">("recent");
 
   const [error, setError] = useState<string | null>(null);
+
+  const sortedScreenplays = useMemo(() => {
+    if (sortMode === "recent") {
+      return screenplays;
+    }
+
+    // Mantém a ordem dos grupos de ideias conforme a ocorrência mais recente,
+    // mas organiza as seções de cada ideia pela numeração original.
+    const ideaOrder = new Map<number, number>();
+
+    screenplays.forEach((screenplay) => {
+      if (!ideaOrder.has(screenplay.idea_id)) {
+        ideaOrder.set(screenplay.idea_id, ideaOrder.size);
+      }
+    });
+
+    return [...screenplays].sort((a, b) => {
+      const ideaDifference =
+        (ideaOrder.get(a.idea_id) ?? 0) - (ideaOrder.get(b.idea_id) ?? 0);
+
+      if (ideaDifference !== 0) {
+        return ideaDifference;
+      }
+
+      const sectionDifference = a.section_index - b.section_index;
+
+      if (sectionDifference !== 0) {
+        return sectionDifference;
+      }
+
+      return (
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+    });
+  }, [screenplays, sortMode]);
 
   const selectedIdea = ideas.find(
     (idea) => idea.id === Number(selectedIdeaId)
@@ -164,6 +203,121 @@ export default function ScreenplaySection({
     }
   }
 
+  async function handleExportIdea(ideaId: number) {
+    const idea = ideas.find((item) => item.id === ideaId);
+
+    if (!idea) {
+      setError("Não foi possível localizar a ideia deste roteiro.");
+      return;
+    }
+
+    try {
+      setExportingIdeaId(ideaId);
+      setError(null);
+
+      // Mantém somente a versão mais recente de cada capítulo.
+      const latestBySection = new Map<number, Screenplay>();
+      const ideaScreenplays = screenplays
+        .filter((item) => item.idea_id === ideaId)
+        .sort((a, b) => {
+          const dateDifference =
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+
+          return dateDifference !== 0 ? dateDifference : b.id - a.id;
+        });
+
+      for (const item of ideaScreenplays) {
+        if (!latestBySection.has(item.section_index)) {
+          latestBySection.set(item.section_index, item);
+        }
+      }
+
+      const chapters = [...latestBySection.values()].sort(
+        (a, b) => a.section_index - b.section_index
+      );
+
+      if (chapters.length === 0) {
+        setError("Não há capítulos disponíveis para exportação.");
+        return;
+      }
+
+      const children: Paragraph[] = [
+        new Paragraph({
+          text: idea.title,
+          heading: HeadingLevel.TITLE,
+          spacing: { after: 360 },
+        }),
+      ];
+
+      for (const chapter of chapters) {
+        children.push(
+          new Paragraph({
+            text: `Capítulo ${chapter.section_index + 1} — ${chapter.section_title}`,
+            heading: HeadingLevel.HEADING_1,
+            spacing: { before: 360, after: 200 },
+          })
+        );
+
+        const blocks = [...(chapter.content?.blocks ?? [])].sort(
+          (a, b) => a.index - b.index
+        );
+
+        for (const block of blocks) {
+          children.push(
+            new Paragraph({
+              text: block.title,
+              heading: HeadingLevel.HEADING_2,
+              spacing: { before: 240, after: 120 },
+            })
+          );
+
+          const narrationLines = (block.narration ?? "").split(/\r?\n/);
+          const narrationRuns: TextRun[] = [];
+
+          narrationLines.forEach((line, index) => {
+            if (index > 0) {
+              narrationRuns.push(new TextRun({ break: 1 }));
+            }
+            if (line) {
+              narrationRuns.push(new TextRun({ text: line }));
+            }
+          });
+
+          children.push(
+            new Paragraph({
+              children: narrationRuns,
+              spacing: { after: 240 },
+            })
+          );
+        }
+      }
+
+      const document = new Document({
+        sections: [{ children }],
+      });
+      const blob = await Packer.toBlob(document);
+      const url = URL.createObjectURL(blob);
+      const link = window.document.createElement("a");
+      const safeFileName = idea.title
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9-_ ]/g, "")
+        .trim()
+        .replace(/\s+/g, "-") || "roteiro";
+
+      link.href = url;
+      link.download = `${safeFileName}.docx`;
+      window.document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setError("Não foi possível exportar o roteiro.");
+    } finally {
+      setExportingIdeaId(null);
+    }
+  }
+
   async function handleDelete(screenplayId: number) {
     const confirmed = window.confirm(
       "Deseja realmente excluir este roteiro?"
@@ -209,18 +363,47 @@ export default function ScreenplaySection({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadData()}
-          disabled={isLoading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-gray-300 transition hover:bg-white/5 disabled:opacity-50"
-        >
-          <RefreshCw
-            size={15}
-            className={isLoading ? "animate-spin" : ""}
-          />
-          Atualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-white/10 p-1">
+            <button
+              type="button"
+              onClick={() => setSortMode("recent")}
+              aria-pressed={sortMode === "recent"}
+              className={`rounded-md px-3 py-1.5 text-xs transition ${
+                sortMode === "recent"
+                  ? "bg-amber-500/15 text-amber-400"
+                  : "text-gray-400 hover:bg-white/5 hover:text-gray-200"
+              }`}
+            >
+              Mais recentes
+            </button>
+            <button
+              type="button"
+              onClick={() => setSortMode("original")}
+              aria-pressed={sortMode === "original"}
+              className={`rounded-md px-3 py-1.5 text-xs transition ${
+                sortMode === "original"
+                  ? "bg-amber-500/15 text-amber-400"
+                  : "text-gray-400 hover:bg-white/5 hover:text-gray-200"
+              }`}
+            >
+              Ordem do roteiro
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void loadData()}
+            disabled={isLoading}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-sm text-gray-300 transition hover:bg-white/5 disabled:opacity-50"
+          >
+            <RefreshCw
+              size={15}
+              className={isLoading ? "animate-spin" : ""}
+            />
+            Atualizar
+          </button>
+        </div>
       </div>
 
       <form
@@ -339,7 +522,11 @@ export default function ScreenplaySection({
             </p>
           </div>
         ) : (
-          screenplays.map((screenplay) => {
+          sortedScreenplays.map((screenplay, screenplayPosition) => {
+            const isFirstScreenplayForIdea =
+              sortedScreenplays.findIndex(
+                (item) => item.idea_id === screenplay.idea_id
+              ) === screenplayPosition;
             const isExpanded = expandedId === screenplay.id;
             const isUpdating = updatingId === screenplay.id;
             const status = statusConfig[screenplay.status];
@@ -384,6 +571,24 @@ export default function ScreenplaySection({
                   </button>
 
                   <div className="flex items-center gap-2">
+                    {isFirstScreenplayForIdea && (
+                      <button
+                        type="button"
+                        onClick={() => void handleExportIdea(screenplay.idea_id)}
+                        disabled={exportingIdeaId === screenplay.idea_id}
+                        aria-label="Exportar roteiro completo em DOCX"
+                        title="Exportar roteiro completo em DOCX"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-2 text-xs text-gray-300 transition hover:bg-white/5 hover:text-white disabled:opacity-50"
+                      >
+                        {exportingIdeaId === screenplay.idea_id ? (
+                          <Loader2 size={15} className="animate-spin" />
+                        ) : (
+                          <FileDown size={15} />
+                        )}
+                        <span className="hidden sm:inline">Exportar DOCX</span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       onClick={() => toggleExpanded(screenplay.id)}

@@ -316,6 +316,51 @@ class TestIdeaPromptBuilder:
             system_prompt
         )
 
+    def test_build_requires_historical_depth_for_historical_subjects(self, builder):
+        messages = builder.build(
+            project_name="Warcraft Lore",
+            knowledge_context="Warcraft knowledge.",
+        )
+
+        system_prompt = messages[0]["content"]
+
+        assert "HISTORICAL AND NARRATIVE DEPTH" in system_prompt
+        assert "foundational events" in system_prompt
+        assert "major historical phases" in system_prompt
+        assert "decisive moments" in system_prompt
+        assert "chronological order" in system_prompt
+
+    def test_build_prevents_generic_topics_from_displacing_core_history(
+        self,
+        builder,
+    ):
+        messages = builder.build(
+            project_name="Warcraft Lore",
+            knowledge_context="Warcraft knowledge.",
+        )
+
+        system_prompt = messages[0]["content"]
+
+        assert "Do not" in system_prompt
+        assert "replace important events" in system_prompt
+        assert "legacy" in system_prompt
+        assert "do not displace the" in system_prompt
+
+    def test_build_does_not_force_chronology_on_non_historical_topics(
+        self,
+        builder,
+    ):
+        messages = builder.build(
+            project_name="Warcraft Lore",
+            knowledge_context="Warcraft knowledge.",
+        )
+
+        system_prompt = messages[0]["content"]
+
+        assert "For subjects that are not primarily historical" in system_prompt
+        assert "forcing a chronological" in system_prompt
+        assert "narrative" in system_prompt
+
     def test_build_defines_section_output_format(self, builder):
         messages = builder.build(
             project_name="Warcraft Lore",

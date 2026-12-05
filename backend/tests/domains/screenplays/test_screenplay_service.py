@@ -117,7 +117,7 @@ def screenplay():
 @pytest.fixture
 def knowledge_retriever():
     retriever = MagicMock()
-    retriever.retrieve = AsyncMock(return_value=["retrieved chunk"])
+    retriever.retrieve_many = AsyncMock(return_value=["retrieved chunk"])
     retriever.close = AsyncMock()
     return retriever
 
@@ -198,7 +198,19 @@ async def test_generate_success_without_research(
         user_id=5,
     )
 
-    knowledge_retriever.retrieve.assert_awaited_once()
+    retrieval_queries = service._build_retrieval_queries(
+        project_name=project.name,
+        idea_title=idea.title,
+        idea_description=idea.description,
+        section_title="Historical context",
+        section_summary="Explain the historical context of Theramore.",
+    )
+
+    knowledge_retriever.retrieve_many.assert_awaited_once_with(
+        retrieval_queries,
+        top_k=8,
+    )
+    assert len(retrieval_queries) == 4
     context_builder.build.assert_called_once_with(["retrieved chunk"])
 
     screenplay_generator.generate.assert_awaited_once()
@@ -248,9 +260,30 @@ async def test_generate_success_with_research(
         section_title="Historical context",
         section_summary="Explain the historical context of Theramore.",
         knowledge_context="Retrieved Warcraft knowledge context.",
+        previous_content_context="",
         research_query=research.query,
         research_result=research.result,
     )
+
+
+def test_build_retrieval_queries_covers_complementary_dimensions():
+    queries = ScreenplayService._build_retrieval_queries(
+        project_name="Warcraft Lore",
+        idea_title="The Fall of Theramore",
+        idea_description="An educational video about Theramore.",
+        section_title="The destruction",
+        section_summary="Explain the events that led to the destruction.",
+    )
+
+    assert len(queries) == 4
+
+    assert all("The Fall of Theramore" in query for query in queries)
+    assert all("The destruction" in query for query in queries)
+
+    assert "historical and contextual information" in queries[0]
+    assert "historical events, conflicts" in queries[1]
+    assert "chronological information" in queries[2]
+    assert "characters, factions, relationships" in queries[3]
 
 
 @pytest.mark.asyncio
@@ -856,7 +889,7 @@ async def test_close_closes_owned_knowledge_retriever(
     screenplay_generator,
 ):
     knowledge_retriever = MagicMock()
-    knowledge_retriever.retrieve = AsyncMock()
+    knowledge_retriever.retrieve_many = AsyncMock()
     knowledge_retriever.close = AsyncMock()
 
     service = ScreenplayService(
@@ -891,3 +924,63 @@ async def test_close_is_idempotent(
     await service.close()
 
     knowledge_retriever.close.assert_not_awaited()
+
+@pytest.mark.asyncio
+async def test_generate_includes_previous_content_context(
+    service,
+    project,
+    idea,
+    screenplay,
+    screenplay_generator,
+):
+    previous_screenplays = [
+        MagicMock(
+            section_index=0,
+            section_title="Historical context",
+            title="The Fall of Theramore",
+            content={
+                "blocks": [
+                    {
+                        "narration": "Theramore was established in Kalimdor."
+                    }
+                ]
+            },
+        )
+    ]
+
+    service.project_repository.get_by_id.return_value = project
+    service.idea_repository.get_by_id.return_value = idea
+    service.screenplay_repository.get_by_id.return_value = None
+    service.screenplay_repository.get_by_idea_id.return_value = (
+        previous_screenplays
+    )
+    service.screenplay_repository.create.return_value = screenplay
+
+    service.editorial_context_builder = MagicMock()
+    service.editorial_context_builder.build.return_value = (
+        "Previously covered: Theramore was established in Kalimdor."
+    )
+
+    data = ScreenplayCreate(
+        project_id=1,
+        idea_id=10,
+        section_index=1,
+    )
+
+    await service.generate(data=data, user_id=5)
+
+    service.screenplay_repository.get_by_idea_id.assert_called_once_with(
+        idea_id=10,
+        user_id=5,
+    )
+
+    service.editorial_context_builder.build.assert_called_once_with(
+        screenplays=previous_screenplays,
+        current_section_index=1,
+    )
+
+    generator_kwargs = screenplay_generator.generate.call_args.kwargs
+
+    assert generator_kwargs["previous_content_context"] == (
+        "Previously covered: Theramore was established in Kalimdor."
+    )

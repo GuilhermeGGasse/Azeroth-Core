@@ -102,7 +102,7 @@ def retrieved_chunks():
 @pytest.fixture
 def mock_knowledge_retriever():
     retriever = MagicMock(spec=KnowledgeRetriever)
-    retriever.retrieve = AsyncMock(return_value=[])
+    retriever.retrieve_many = AsyncMock(return_value=[])
     retriever.close = AsyncMock()
     return retriever
 
@@ -180,8 +180,26 @@ class TestIdeaService:
             user_id=10,
         )
 
-        mock_knowledge_retriever.retrieve.assert_awaited_once_with(
-            "Warcraft Lore\nFocus on the narrative consequences."
+        mock_knowledge_retriever.retrieve_many.assert_awaited_once_with(
+            [
+                "Warcraft Lore\nFocus on the narrative consequences.",
+                (
+                    "Warcraft Lore\nFocus on the narrative consequences.\n"
+                    "Historical origins and background, initial circumstances, "
+                    "founding events and early development."
+                ),
+                (
+                    "Warcraft Lore\nFocus on the narrative consequences.\n"
+                    "Chronological history, major events, conflicts, "
+                    "turning points, important decisions, causes and consequences."
+                ),
+                (
+                    "Warcraft Lore\nFocus on the narrative consequences.\n"
+                    "Important characters, factions, relationships, motivations, "
+                    "roles and their influence on the historical events."
+                ),
+            ],
+            top_k=8,
         )
 
         mock_context_builder.build.assert_called_once_with([])
@@ -212,6 +230,39 @@ class TestIdeaService:
         db.commit.assert_called_once()
         db.refresh.assert_called_once_with(persisted_idea)
 
+    def test_build_retrieval_queries_returns_four_complementary_queries(self):
+        queries = IdeaService._build_retrieval_queries(
+            project_name="Warcraft Lore",
+            research_query="What led to Arthas becoming the Lich King?",
+            generation_prompt="Focus on the narrative consequences.",
+        )
+
+        assert len(queries) == 4
+        assert all("Warcraft Lore" in query for query in queries)
+        assert all(
+            "What led to Arthas becoming the Lich King?" in query
+            for query in queries
+        )
+        assert all(
+            "Focus on the narrative consequences." in query
+            for query in queries
+        )
+        assert "Historical origins and background" in queries[1]
+        assert "Chronological history" in queries[2]
+        assert "causes and consequences" in queries[2]
+        assert "Important characters, factions" in queries[3]
+
+    def test_build_retrieval_queries_without_optional_context(self):
+        queries = IdeaService._build_retrieval_queries(
+            project_name="Warcraft Lore",
+            research_query=None,
+            generation_prompt=None,
+        )
+
+        assert len(queries) == 4
+        assert queries[0] == "Warcraft Lore"
+        assert all("Warcraft Lore" in query for query in queries)
+
     async def test_generate_research_based_idea(
         self,
         idea_service,
@@ -220,6 +271,7 @@ class TestIdeaService:
         generated_content,
         persisted_idea,
         mock_idea_generator,
+        mock_knowledge_retriever,
     ):
         data = IdeaGenerate(
             project_id=1,
@@ -231,6 +283,34 @@ class TestIdeaService:
         idea_service.idea_repository.create.return_value = persisted_idea
 
         await idea_service.generate(data=data, user_id=10)
+
+        mock_knowledge_retriever.retrieve_many.assert_awaited_once_with(
+            [
+                (
+                    "Warcraft Lore\n"
+                    "What led to Arthas becoming the Lich King?"
+                ),
+                (
+                    "Warcraft Lore\n"
+                    "What led to Arthas becoming the Lich King?\n"
+                    "Historical origins and background, initial circumstances, "
+                    "founding events and early development."
+                ),
+                (
+                    "Warcraft Lore\n"
+                    "What led to Arthas becoming the Lich King?\n"
+                    "Chronological history, major events, conflicts, "
+                    "turning points, important decisions, causes and consequences."
+                ),
+                (
+                    "Warcraft Lore\n"
+                    "What led to Arthas becoming the Lich King?\n"
+                    "Important characters, factions, relationships, motivations, "
+                    "roles and their influence on the historical events."
+                ),
+            ],
+            top_k=8,
+        )
 
         mock_idea_generator.generate.assert_awaited_once_with(
             project_name="Warcraft Lore",
@@ -274,7 +354,7 @@ class TestIdeaService:
                 user_id=10,
             )
 
-        mock_knowledge_retriever.retrieve.assert_not_awaited()
+        mock_knowledge_retriever.retrieve_many.assert_not_awaited()
         mock_idea_generator.generate.assert_not_awaited()
         db.rollback.assert_called_once()
         db.commit.assert_not_called()
@@ -301,7 +381,7 @@ class TestIdeaService:
         ):
             await idea_service.generate(data=data, user_id=10)
 
-        mock_knowledge_retriever.retrieve.assert_not_awaited()
+        mock_knowledge_retriever.retrieve_many.assert_not_awaited()
         mock_idea_generator.generate.assert_not_awaited()
         db.rollback.assert_called_once()
 
@@ -330,7 +410,7 @@ class TestIdeaService:
         ):
             await idea_service.generate(data=data, user_id=10)
 
-        mock_knowledge_retriever.retrieve.assert_not_awaited()
+        mock_knowledge_retriever.retrieve_many.assert_not_awaited()
         mock_idea_generator.generate.assert_not_awaited()
         db.rollback.assert_called_once()
 
@@ -364,7 +444,7 @@ class TestIdeaService:
         ):
             await idea_service.generate(data=data, user_id=10)
 
-        mock_knowledge_retriever.retrieve.assert_not_awaited()
+        mock_knowledge_retriever.retrieve_many.assert_not_awaited()
         mock_idea_generator.generate.assert_not_awaited()
         db.rollback.assert_called_once()
 
@@ -398,7 +478,7 @@ class TestIdeaService:
         ):
             await idea_service.generate(data=data, user_id=10)
 
-        mock_knowledge_retriever.retrieve.assert_not_awaited()
+        mock_knowledge_retriever.retrieve_many.assert_not_awaited()
         mock_idea_generator.generate.assert_not_awaited()
         db.rollback.assert_called_once()
 
@@ -416,7 +496,7 @@ class TestIdeaService:
         idea_service.project_repository.get_by_id.return_value = project
         idea_service.idea_repository.create.return_value = persisted_idea
 
-        mock_knowledge_retriever.retrieve.return_value = retrieved_chunks
+        mock_knowledge_retriever.retrieve_many.return_value = retrieved_chunks
 
         await idea_service.generate(
             data=generate_data,
@@ -446,7 +526,7 @@ class TestIdeaService:
     ):
         idea_service.project_repository.get_by_id.return_value = project
 
-        mock_knowledge_retriever.retrieve.side_effect = RuntimeError(
+        mock_knowledge_retriever.retrieve_many.side_effect = RuntimeError(
             "Retrieval failed."
         )
 
@@ -579,7 +659,7 @@ class TestIdeaService:
                 user_id=10,
             )
 
-        mock_knowledge_retriever.retrieve.assert_not_awaited()
+        mock_knowledge_retriever.retrieve_many.assert_not_awaited()
         db.commit.assert_not_called()
 
     async def test_close_is_idempotent_for_injected_dependencies(

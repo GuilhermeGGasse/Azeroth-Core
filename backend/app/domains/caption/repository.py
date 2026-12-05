@@ -9,6 +9,8 @@ from app.domains.screenplays.screenplay import Screenplay
 from app.domains.voice.voice import VoiceGeneration
 from app.domains.caption.caption import CaptionGeneration
 
+from sqlalchemy.orm import Session, selectinload
+
 
 class CaptionRepository:
     def __init__(self, db: Session):
@@ -79,6 +81,34 @@ class CaptionRepository:
             .order_by(
                 CaptionGeneration.created_at.desc(),
                 CaptionGeneration.id.desc(),
+            )
+        )
+
+        return list(self.db.scalars(statement).all())
+
+    def get_completed_voices_by_screenplay_id(
+        self,
+        screenplay_id: int,
+        user_id: int,
+    ) -> list[VoiceGeneration]:
+        """Get completed voice generations and their captions for a screenplay."""
+
+        statement = (
+            select(VoiceGeneration)
+            .join(VoiceGeneration.screenplay)
+            .join(Screenplay.project)
+            .options(
+                selectinload(VoiceGeneration.caption_generations)
+            )
+            .where(
+                VoiceGeneration.screenplay_id == screenplay_id,
+                VoiceGeneration.status == "completed",
+                Project.user_id == user_id,
+            )
+            .order_by(
+                VoiceGeneration.block_index.asc(),
+                VoiceGeneration.created_at.desc(),
+                VoiceGeneration.id.desc(),
             )
         )
 

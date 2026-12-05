@@ -27,9 +27,11 @@ class VectorRetriever:
         self.top_k = top_k
         self.min_similarity = min_similarity
 
+
     def retrieve(
         self,
         query_embedding: list[float],
+        top_k: int | None = None,
     ) -> list[RetrievedChunk]:
 
         if len(query_embedding) != 1536:
@@ -44,6 +46,15 @@ class VectorRetriever:
             for value in query_embedding
         ):
             raise ValueError("Invalid query embedding")
+
+        effective_top_k = self.top_k if top_k is None else top_k
+
+        if (
+            not isinstance(effective_top_k, int)
+            or isinstance(effective_top_k, bool)
+            or effective_top_k < 1
+        ):
+            raise ValueError("top_k must be a positive integer")
 
         distance = DocumentChunk.embedding.cosine_distance(query_embedding)
         similarity = (1 - distance)
@@ -68,7 +79,7 @@ class VectorRetriever:
                 similarity >= self.min_similarity,
             )
             .order_by(distance.asc())
-            .limit(self.top_k)
+            .limit(effective_top_k)
         )
 
         results = self.session.execute(statement).all()

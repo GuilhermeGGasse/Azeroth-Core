@@ -107,6 +107,7 @@ async def test_generate_calls_prompt_builder_with_correct_arguments(
         section_title="The destruction",
         section_summary="Explain the events that led to the destruction of the city.",
         knowledge_context="Retrieved Warcraft lore context.",
+        previous_content_context="",
         research_query="What happened to Theramore?",
         research_result="Research material about the destruction of Theramore.",
     )
@@ -161,6 +162,7 @@ async def test_generate_without_research(
         section_title="The destruction",
         section_summary="Explain the destruction of the city.",
         knowledge_context="Retrieved context.",
+        previous_content_context="",
         research_query=None,
         research_result=None,
     )

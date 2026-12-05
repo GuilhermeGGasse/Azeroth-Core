@@ -33,13 +33,14 @@ async def main():
         session=session,
         top_k=10,
         min_similarity=0.0,
+        
     )
 
     questions = [
-        "What were the major events in Varian Wrynn's life and reign as King of Stormwind?",
-        "What happened to Varian Wrynn after he disappeared during the Defias Brotherhood conflict?",
-        "What was Varian Wrynn's role in the conflict between the Alliance and the Horde?",
-        "1. How did Varian Wrynn die, and what were the circumstances surrounding his death?",
+        "What were the origins of Gnomeregan, and how was the city founded?",
+        "How did the first mechagnomes leave Uldaman, and what role did the Curse of Flesh play in their transformation?",
+        "Where did the early gnomes settle after leaving Uldaman, and how did they establish a relationship with the dwarves?",
+        "What were the major historical events that led to the fall of Gnomeregan?",
     ]
 
     try:
@@ -48,8 +49,15 @@ async def main():
         ).scalar_one()
 
         print(f"DATABASE: {database_name}")
-        print(f"TOP_K: {rag.vector_retriever.top_k}")
-        print(f"MIN_SIMILARITY: {rag.vector_retriever.min_similarity}")
+        print(
+            f"TOP_K: "
+            f"{rag.knowledge_retriever.vector_retriever.top_k}"
+        )
+
+        print(
+            f"MIN_SIMILARITY: "
+            f"{rag.knowledge_retriever.vector_retriever.min_similarity}"
+        )
 
         if database_name != "warcraft_lore_test":
             raise RuntimeError(

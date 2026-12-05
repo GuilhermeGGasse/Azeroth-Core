@@ -42,4 +42,13 @@ export const captionService = {
 
     return response.data;
   },
+
+  async exportByScreenplay(screenplayId: number): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/caption/screenplay/${screenplayId}/export`,
+      { responseType: "blob" }
+    );
+
+    return response.data;
+  },
 };

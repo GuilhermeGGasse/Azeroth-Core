@@ -6,6 +6,7 @@ import {
     AlertCircle,
     CheckCircle2,
     Clock3,
+    Download,
     Loader2,
     RefreshCw,
     Subtitles,
@@ -93,6 +94,7 @@ export default function CaptionSection({
 
     const [isLoadingScreenplays, setIsLoadingScreenplays] = useState(true);
     const [isLoadingGenerations, setIsLoadingGenerations] = useState(false);
+    const [isExporting, setIsExporting] = useState(false);
 
     const [generatingVoiceId, setGeneratingVoiceId] = useState<number | null>(
         null
@@ -288,6 +290,46 @@ export default function CaptionSection({
         await loadGenerations();
     };
 
+    const handleExport = async () => {
+        if (!selectedScreenplay || isExporting) return;
+
+        try {
+            setIsExporting(true);
+            setError("");
+
+            const blob = await captionService.exportByScreenplay(
+                selectedScreenplay.id
+            );
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = `screenplay-${selectedScreenplay.id}-captions.zip`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+        } catch (err) {
+            const status =
+                typeof err === "object" && err !== null && "response" in err
+                    ? (err as { response?: { status?: number } }).response?.status
+                    : undefined;
+
+            if (status === 409) {
+                setError("Não existem captions concluídas para exportar neste roteiro.");
+            } else if (status === 404) {
+                setError("O roteiro não foi encontrado ou não está acessível.");
+            } else {
+                setError(
+                    getApiErrorMessage(err, "Não foi possível exportar as captions.")
+                );
+            }
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     if (isLoadingScreenplays) {
         return (
             <div className="flex items-center gap-2 text-sm text-zinc-400">
@@ -309,18 +351,38 @@ export default function CaptionSection({
                     </p>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={handleRefresh}
-                    disabled={isLoadingGenerations || !selectedScreenplayId}
-                    className="flex items-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                    <RefreshCw
-                        className={`h-4 w-4 ${isLoadingGenerations ? "animate-spin" : ""
-                            }`}
-                    />
-                    Atualizar
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleExport}
+                        disabled={
+                            isExporting ||
+                            isLoadingGenerations ||
+                            !selectedScreenplayId
+                        }
+                        className="flex items-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        {isExporting ? (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                            <Download className="h-4 w-4" />
+                        )}
+                        {isExporting ? "Exportando..." : "Exportar captions"}
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={handleRefresh}
+                        disabled={isLoadingGenerations || isExporting || !selectedScreenplayId}
+                        className="flex items-center gap-2 rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <RefreshCw
+                            className={`h-4 w-4 ${isLoadingGenerations ? "animate-spin" : ""
+                                }`}
+                        />
+                        Atualizar
+                    </button>
+                </div>
             </div>
 
             <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
@@ -339,12 +401,13 @@ export default function CaptionSection({
                     <select
                         id="caption-screenplay"
                         value={selectedScreenplayId}
+                        disabled={isExporting}
                         onChange={(event) => {
                             setSelectedScreenplayId(event.target.value);
                             setExpandedVoiceId(null);
                             setError("");
                         }}
-                        className="w-full max-w-md rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm text-white outline-none transition focus:border-amber-500"
+                        className="w-full max-w-md rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm text-white outline-none transition focus:border-amber-500 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {screenplays.map((screenplay) => (
                             <option key={screenplay.id} value={screenplay.id}>

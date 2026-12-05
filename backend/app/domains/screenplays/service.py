@@ -12,9 +12,13 @@ from app.domains.screenplays.schemas import (
     ScreenplayStatus,
     ScreenplayUpdate,
 )
+
 from app.orchestrate.context.context_builder import ContextBuilder
 from app.orchestrate.retrieval.knowledge_retriever import (
     KnowledgeRetriever,
+)
+from app.orchestrate.editorial.editorial_context_builder import (
+    EditorialContextBuilder,
 )
 from app.orchestrate.editorial.screenplay_generator import ScreenplayGenerator
 from app.orchestrate.generation.generator import Generator
@@ -39,8 +43,10 @@ class InvalidIdeaSectionError(Exception):
 class ScreenplayGenerationError(Exception):
     """Raised when screenplay generation or persistence fails."""
 
+
 class ResearchNotCompletedError(Exception):
     """Raised when the associated research has no completed result."""
+
 
 class ScreenplayService:
 
@@ -50,6 +56,7 @@ class ScreenplayService:
         knowledge_retriever: KnowledgeRetriever | None = None,
         context_builder: ContextBuilder | None = None,
         screenplay_generator: ScreenplayGenerator | None = None,
+        editorial_context_builder: EditorialContextBuilder | None = None,
     ):
         self.db = db
 
@@ -70,6 +77,12 @@ class ScreenplayService:
             context_builder
             if context_builder is not None
             else ContextBuilder()
+        )
+
+        self.editorial_context_builder = (
+            editorial_context_builder
+            if editorial_context_builder is not None
+            else EditorialContextBuilder()
         )
 
         self._owns_screenplay_generator = screenplay_generator is None
@@ -142,7 +155,6 @@ class ScreenplayService:
                     "Selected idea section has invalid content."
                 )
 
-
             # 4. Retrieve optional research information.
             research = None
 
@@ -164,8 +176,23 @@ class ScreenplayService:
                         "has not been completed."
                     )
 
-            # 5. Build the retrieval query.
-            retrieval_query = self._build_retrieval_query(
+            # 5. Retrieve previous screenplays for narrative continuity.
+            previous_screenplays = (
+                self.screenplay_repository.get_by_idea_id(
+                    idea_id=idea.id,
+                    user_id=user_id,
+                )
+            )
+
+            previous_content_context = (
+                self.editorial_context_builder.build(
+                    screenplays=previous_screenplays,
+                    current_section_index=data.section_index,
+                )
+            )
+
+            # 6. Build complementary retrieval queries.
+            retrieval_queries = self._build_retrieval_queries(
                 project_name=project.name,
                 idea_title=idea.title,
                 idea_description=idea.description,
@@ -173,17 +200,18 @@ class ScreenplayService:
                 section_summary=section_summary,
             )
 
-            # 6. Retrieve Warcraft knowledge.
-            retrieved_chunks = await self.knowledge_retriever.retrieve(
-                retrieval_query
+            # 7. Retrieve complementary Warcraft knowledge.
+            retrieved_chunks = await self.knowledge_retriever.retrieve_many(
+                retrieval_queries,
+                top_k=8,
             )
 
-            # 7. Build the editorial knowledge context.
+            # 8. Build the editorial knowledge context.
             knowledge_context = self.context_builder.build(
                 retrieved_chunks
             )
 
-            # 8. Generate the structured screenplay.
+            # 9. Generate the structured screenplay.
             generated_content: ScreenplayGeneratedContent = (
                 await self.screenplay_generator.generate(
                     project_name=project.name,
@@ -192,12 +220,13 @@ class ScreenplayService:
                     section_title=section_title,
                     section_summary=section_summary,
                     knowledge_context=knowledge_context,
+                    previous_content_context=previous_content_context,
                     research_query=research.query if research else None,
                     research_result=research.result if research else None,
                 )
             )
 
-            # 9. Persist the generated screenplay.
+            # 10. Persist the generated screenplay.
             screenplay = self.screenplay_repository.create(
                 project_id=project.id,
                 idea_id=idea.id,
@@ -337,21 +366,46 @@ class ScreenplayService:
             raise
 
     @staticmethod
-    def _build_retrieval_query(
+    def _build_retrieval_queries(
         *,
         project_name: str,
         idea_title: str,
         idea_description: str,
         section_title: str,
         section_summary: str,
-    ) -> str:
-        return (
+    ) -> list[str]:
+        base_context = (
             f"Project: {project_name}\n"
             f"Idea: {idea_title}\n"
             f"Description: {idea_description}\n"
             f"Section: {section_title}\n"
             f"Section summary: {section_summary}"
         )
+
+        return [
+            (
+                f"{base_context}\n\n"
+                "Retrieve the most relevant historical and contextual "
+                "information needed to develop this section."
+            ),
+            (
+                f"{base_context}\n\n"
+                "Retrieve specific historical events, conflicts, "
+                "decisions, turning points, and important developments "
+                "related to this section."
+            ),
+            (
+                f"{base_context}\n\n"
+                "Retrieve chronological information, historical causes, "
+                "consequences, and connections between events."
+            ),
+            (
+                f"{base_context}\n\n"
+                "Retrieve relevant characters, factions, relationships, "
+                "motivations, and their involvement in the events "
+                "covered by this section."
+            ),
+        ]
 
     async def close(self) -> None:
         """Closes resources owned by this service."""

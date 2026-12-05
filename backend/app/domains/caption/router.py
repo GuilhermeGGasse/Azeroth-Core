@@ -15,8 +15,12 @@ from app.domains.caption.service import (
     CaptionGenerationNotFoundError,
     CaptionGenerationCreationError,
     CaptionService,
+    CaptionScreenplayNotFoundError,
+    CaptionExportNotReadyError,
 )
 from app.users.user import User
+
+from fastapi.responses import StreamingResponse
 
 
 router = APIRouter(
@@ -81,6 +85,49 @@ def create_caption_generation(
             detail="Failed to create caption generation.",
         ) from exc
 
+
+
+# ----------------------------------------------------------------------
+# Export
+# ----------------------------------------------------------------------
+
+
+@router.get(
+    "/screenplay/{screenplay_id}/export",
+    response_class=StreamingResponse,
+)
+def export_screenplay_captions(
+    screenplay_id: int,
+    service: CaptionService = Depends(get_caption_service),
+    current_user: User = Depends(get_current_user),
+):
+    try:
+        archive = service.export_by_screenplay_id(
+            screenplay_id=screenplay_id,
+            user_id=current_user.id,
+        )
+
+        return StreamingResponse(
+            content=archive,
+            media_type="application/zip",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="screenplay-{screenplay_id}-captions.zip"'
+                )
+            },
+        )
+
+    except CaptionScreenplayNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screenplay not found.",
+        ) from exc
+
+    except CaptionExportNotReadyError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="No completed captions available for export.",
+        ) from exc
 
 # ----------------------------------------------------------------------
 # Retrieval
