@@ -1,4 +1,3 @@
-
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -8,31 +7,26 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Identity,
-    Integer,
     Text,
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
-
-from sqlalchemy.dialects.postgresql import JSONB
 
 
 if TYPE_CHECKING:
     from app.domains.projects.project import Project
     from app.domains.researches.research import Research
+    from app.domains.screenplays.screenplay import Screenplay
 
 
 class Idea(Base):
     __tablename__ = "ideas"
 
     __table_args__ = (
-        CheckConstraint(
-            "duration_minutes IN (10, 30)",
-            name="ck_ideas_duration_minutes",
-        ),
         CheckConstraint(
             "status IN ('generated', 'saved', 'discarded')",
             name="ck_ideas_status",
@@ -73,16 +67,11 @@ class Idea(Base):
         nullable=False,
     )
 
-    duration_minutes: Mapped[int] = mapped_column(
-        Integer,
-        nullable=False,
-    )
-
     editorial_rationale: Mapped[str] = mapped_column(
         Text,
         nullable=False,
     )
-    
+
     sections: Mapped[list[dict[str, str]]] = mapped_column(
         JSONB,
         nullable=False,

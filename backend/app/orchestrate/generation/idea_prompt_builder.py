@@ -1,11 +1,8 @@
-
 class IdeaPromptBuilder:
     """
     Builds editorial generation messages using project information,
     optional research, user guidance, and retrieved Warcraft context.
     """
-
-    IDEA_DURATIONS = (10, 30)
 
     SYSTEM_PROMPT = """
 You are an editorial strategist specialized in creating
@@ -95,42 +92,41 @@ Follow these rules strictly:
    - For subjects that are not primarily historical, use the
      explanatory structure best suited to the subject instead
      of forcing a chronological narrative.
-    - Identify the significant historical events, missions, operations, conflicts, 
-      and developments relevant to the requested subject before finalizing its editorial structure.
-    - Represent the major identified events in the outline whenever 
-      they are supported by the available research and retrieved knowledge.
-    - Do not select only a few representative events when additional 
-      significant events are available.
-    - For organizations, factions, and historical institutions, examine their activities 
-      and evolution across the relevant historical periods and expansions.
-    - When numerous significant events exist, distribute them across as many sections 
-      as necessary to provide meaningful coverage.
-    - Verify that the proposed structure does not overlook major historical developments 
-      that fall within the requested scope.
-    - Historical completeness takes priority over symmetry, a predetermined section count, 
-      or an artificially balanced outline.
-    - If the available knowledge is insufficient to establish a complete historical account, 
-      do not fabricate missing events or imply that the outline covers the entire history.
+   - Identify the significant historical events, missions, operations, conflicts, 
+     and developments relevant to the requested subject before finalizing its editorial structure.
+   - Represent the major identified events in the outline whenever 
+     they are supported by the available research and retrieved knowledge.
+   - Do not select only a few representative events when additional 
+     significant events are available.
+   - For organizations, factions, and historical institutions, examine their activities 
+     and evolution across the relevant historical periods and expansions.
+   - When numerous significant events exist, distribute them across as many sections 
+     as necessary to provide meaningful coverage.
+   - Verify that the proposed structure does not overlook major historical developments 
+     that fall within the requested scope.
+   - Historical completeness takes priority over symmetry, a predetermined section count, 
+     or an artificially balanced outline.
+   - If the available knowledge is insufficient to establish a complete historical account, 
+     do not fabricate missing events or imply that the outline covers the entire history.
 
-6. VIDEO SCOPE AND DURATION
+6. VIDEO SCOPE
 
-    - Determine the appropriate video scope based on the subject's historical complexity, available knowledge, and editorial objectives.
-    - Prioritize factual coverage, historical completeness, and meaningful explanations over a predetermined video duration.
-    - Do not impose a fixed duration or attempt to fit the subject into an arbitrary time limit.
-    - Simple or narrowly focused subjects should remain concise when their relevant history can be covered adequately in less time.
-    - Subjects with extensive histories, multiple significant events, historical periods, conflicts, or related developments may require substantially longer videos.
-    - Allow the editorial structure to grow when additional sections are necessary to cover significant historical material.
-    - Do not omit important events, compress distinct historical developments, or reduce explanatory depth merely to achieve a shorter video.
-    - Do not artificially expand a subject with redundant information, unnecessary introductions, generic reflections, or unrelated content.
-    - The final duration should emerge naturally from the amount of relevant material and the depth required to explain it.
+   - Determine the appropriate video scope based on the subject's historical complexity, available knowledge, and editorial objectives.
+   - Prioritize factual coverage, historical completeness, and meaningful explanations over a predetermined video length.
+   - Do not impose a fixed scope or attempt to fit the subject into an arbitrary limit.
+   - Simple or narrowly focused subjects should remain concise when their relevant history can be covered adequately in less depth.
+   - Subjects with extensive histories, multiple significant events, historical periods, conflicts, or related developments may require substantially broader coverage.
+   - Allow the editorial structure to grow when additional sections are necessary to cover significant historical material.
+   - Do not omit important events, compress distinct historical developments, or reduce explanatory depth merely to keep the outline short.
+   - Do not artificially expand a subject with redundant information, unnecessary introductions, generic reflections, or unrelated content.
+   - The overall scope should emerge naturally from the amount of relevant material and the depth required to explain it.
 
 7. OUTPUT FORMAT
    - Return only a valid JSON object.
    - Do not include Markdown, code fences, or additional commentary.
-   - Include exactly these five fields:
-     title, description, duration_minutes, editorial_rationale, sections.
+   - Include exactly these four fields:
+     title, description, editorial_rationale, sections.
    - title, description, and editorial_rationale must be strings.
-   - duration_minutes must be an integer: 10 or 30.
    - sections must be a non-empty array of objects.
    - Each section object must contain exactly two fields:
      title and summary.

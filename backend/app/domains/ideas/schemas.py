@@ -1,13 +1,7 @@
-
 from datetime import datetime
 from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
-
-
-class IdeaDurationMinutes(int, Enum):
-    TEN = 10
-    THIRTY = 30
 
 
 class IdeaStatus(str, Enum):
@@ -46,7 +40,6 @@ class IdeaGenerate(BaseModel):
 class IdeaGeneratedContent(BaseModel):
     title: str = Field(min_length=1)
     description: str = Field(min_length=1)
-    duration_minutes: IdeaDurationMinutes
     editorial_rationale: str = Field(min_length=1)
     sections: list[IdeaSection] = Field(min_length=1)
 
@@ -58,7 +51,6 @@ class IdeaGeneratedContent(BaseModel):
 class IdeaUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1)
     description: str | None = Field(default=None, min_length=1)
-    duration_minutes: IdeaDurationMinutes | None = None
     editorial_rationale: str | None = Field(
         default=None,
         min_length=1,
@@ -77,7 +69,6 @@ class IdeaUpdate(BaseModel):
         for field in (
             "title",
             "description",
-            "duration_minutes",
             "editorial_rationale",
             "status",
         ):
@@ -93,7 +84,6 @@ class IdeaResponse(BaseModel):
     research_id: int | None
     title: str
     description: str
-    duration_minutes: IdeaDurationMinutes
     editorial_rationale: str
     sections: list[IdeaSection]
     generation_source: IdeaGenerationSource

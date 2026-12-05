@@ -1,4 +1,3 @@
-
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -19,7 +18,6 @@ class IdeaRepository:
         user_id: int,
         title: str,
         description: str,
-        duration_minutes: int,
         editorial_rationale: str,
         generation_source: str,
         sections: list[dict[str, str]],
@@ -53,7 +51,6 @@ class IdeaRepository:
             research_id=research_id,
             title=title,
             description=description,
-            duration_minutes=duration_minutes,
             editorial_rationale=editorial_rationale,
             generation_source=generation_source,
             sections=sections,
@@ -107,7 +104,6 @@ class IdeaRepository:
         *,
         title: str | None = None,
         description: str | None = None,
-        duration_minutes: int | None = None,
         editorial_rationale: str | None = None,
         status: str | None = None,
     ) -> Idea:
@@ -116,9 +112,6 @@ class IdeaRepository:
 
         if description is not None:
             idea.description = description
-
-        if duration_minutes is not None:
-            idea.duration_minutes = duration_minutes
 
         if editorial_rationale is not None:
             idea.editorial_rationale = editorial_rationale

@@ -1,4 +1,3 @@
-
 import logging
 
 from sqlalchemy.orm import Session
@@ -149,7 +148,7 @@ class IdeaService:
             # 5. Retrieve Warcraft knowledge.
             retrieved_chunks = await self.knowledge_retriever.retrieve_many(
                 retrieval_queries,
-                top_k=8,
+                top_k=16,
             )
             
             logger.info(
@@ -216,7 +215,6 @@ class IdeaService:
                 user_id=user_id,
                 title=generated_content.title,
                 description=generated_content.description,
-                duration_minutes=generated_content.duration_minutes.value,
                 editorial_rationale=generated_content.editorial_rationale,
                 generation_source=generation_source.value,
                 sections=[
@@ -292,6 +290,11 @@ class IdeaService:
                 "Important characters, factions, relationships, motivations, "
                 "roles and their influence on the historical events."
             ),
+            (
+                f"{base_query}\n"
+                "Later expansions, modern era, reformation, unification, "
+                "Shadowlands, Dragonflight, Midnight, and recent conflicts."
+            ),
         ]
 
     async def close(self) -> None:
@@ -362,11 +365,6 @@ class IdeaService:
             )
 
             update_data = data.model_dump(exclude_unset=True)
-
-            if "duration_minutes" in update_data:
-                update_data["duration_minutes"] = (
-                    update_data["duration_minutes"].value
-                )
 
             if "status" in update_data:
                 update_data["status"] = update_data["status"].value
